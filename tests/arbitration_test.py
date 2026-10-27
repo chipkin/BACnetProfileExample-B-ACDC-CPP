@@ -3,7 +3,7 @@
 # Public-domain example code (CC0) - see ../LICENSE.
 """B-ACDC Wire Test: who wins when two sources command the door (cl. 12.26.4, cl. 19.2).
 
-    python3 tests/arbitration_test.py [--exe build/BACnetExampleBACDC] [--port 47830]
+    python3 tests/arbitration_test.py [--exe build/BACnetExampleBACDC] [--port 47831]
 
 ANSI/ASHRAE 135-2024 12.26.4: "If a value of PULSE_UNLOCK is written at a given
 priority and the Present_Value is currently being commanded, at any value, at a
@@ -19,9 +19,9 @@ writes a value the door does not have.
   - UNLOCK at priority 10, then a pulse at priority 6: the pulse wins while it runs,
     and when it is relinquished the door goes back to the priority-10 UNLOCK, not to
     LOCK - each pulse is relinquished at its own priority only.
-  - Present_Value 4 (no such BACnetDoorValue) is refused and changes nothing. The
-    spec's answer is Error PROPERTY / VALUE_OUT_OF_RANGE (cl. 15.9.1.3.1); the stack at
-    this pin answers Reject (OTHER) while decoding - a KNOWN GAP, stack #3642.
+  - Present_Value 4 (no such BACnetDoorValue) is refused with Error PROPERTY /
+    VALUE_OUT_OF_RANGE (cl. 15.9.1.3.1) and changes nothing. (Before Stack Pin 6.x
+    69b6249f the stack answered Reject (OTHER) while decoding, stack #3642.)
   - Door_Status, which only an Out_Of_Service door accepts, is refused,
     write-access-denied, while the door is in service.
 """
@@ -87,10 +87,8 @@ def main():
         answer = command(door, 4, 8)
         record("Present_Value 4 (not a BACnetDoorValue) is refused (no SimpleACK)",
                setup.refused(answer), describe(answer))
-        wiretest.known_gap("... with Error PROPERTY / VALUE_OUT_OF_RANGE (cl. 15.9.1.3.1)",
-                           answer.error == (ERROR_CLASS_PROPERTY, ERROR_CODE_VALUE_OUT_OF_RANGE),
-                           "the stack Rejects it (reason OTHER) while decoding, before main.cpp sees it: "
-                           "chipkin/cas-bacnet-stack#3642")
+        record("... with Error PROPERTY / VALUE_OUT_OF_RANGE (cl. 15.9.1.3.1)",
+               answer.error == (ERROR_CLASS_PROPERTY, ERROR_CODE_VALUE_OUT_OF_RANGE), describe(answer))
         slot_8 = door_value(door, PROPERTY_PRIORITY_ARRAY, 8)
         record("... and stores nothing: Priority_Array[8] NULL", slot_8 is None, f"read {slot_8}")
 

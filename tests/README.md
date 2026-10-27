@@ -16,10 +16,10 @@ Build the example (README "Build"), then from the repository root:
 python3 tests/run_wire_tests.py --exe build/BACnetExampleBACDC
 ```
 
-It runs the five scripts below one after another and ends with
+It runs the six scripts below one after another and ends with
 `ALL WIRE TESTS PASSED` (exit 0) or the scripts that failed. Each script also
 runs on its own with the same `--exe` / `--port` options (`--port`, default
-47830, is the door controller's UDP port). The whole run takes about half a
+47831, is the door controller's UDP port). The whole run takes about half a
 minute: every test first writes short door timings (1.0 s pulse, 2.5 s extended
 pulse, 1.5 s open-too-long) instead of the 3 s / 10 s / 30 s defaults.
 
@@ -71,6 +71,34 @@ executable name, port and the expected objects differ.
    the three reads Chipkin BACnet Explorer found failing at stack 6.0.21
    (reported against B-SS-CPP as #20, #21, #22; this example sets up its Network
    Port the same way).
+5. Device **`Database_Revision`** reads 6: the stack adds one per object added at
+   start-up (cl. 12.11), and nothing changes the object database afterwards.
+
+## `configuration_test.py` - the Device's identity is configurable
+
+BACnet requires the Device's Object_Identifier and Object_Name to be
+configurable (135-2024 cl. 12.1.1.3, 12.1.1.4); Object_Name must be unique
+across the internetwork, so two units cannot share a compile-time name. The
+door controller is started three ways, and its help is checked:
+
+1. **No options (control):** Device 389011 answers Who-Is, and its
+   `Object_Name` is the default `Chipkin Example B-ACDC`.
+2. **`--deviceID 389911 --deviceName "Chipkin Example B-ACDC Unit 2"`:** the
+   device answers Who-Is as 389911; `Object_Name` reads the configured name;
+   a read of Device 389011 gets Error OBJECT / UNKNOWN_OBJECT (1/31); the
+   ready line names the configured device; a Who-Has by the configured name
+   gets an I-Have from Device 389911 with that name (DM-DOB-B).
+3. **Boundaries:** an empty name and a 256-byte name each print a warning and
+   keep the default; a 255-byte name (the limit) reads back whole.
+4. **The command line:** `--help` lists `--port`, `--deviceID`, `--deviceName`
+   and `--xml`, and not `--dcc-password` (this door controller does not execute
+   DeviceCommunicationControl); with `--xml` the console shows each frame as an
+   XML block.
+
+Against the binary from before `--deviceName` (2026-10-23, Windows) it fails 6
+of 12 checks (the configured name, the ready line, the Who-Has, both warnings,
+the 255-byte name); against the binary before `--xml` and the help fix, 2 of 18
+(the help lists `--dcc-password`; no XML).
 
 ## `pulse_test.py` - the door re-locks itself (DS-ACAD-B, 12.26.16 / 12.26.17)
 
@@ -95,9 +123,10 @@ executable name, port and the expected objects differ.
   runs; after `Door_Pulse_Time` `Priority_Array[6]` is NULL and the door is back
   on the priority-10 UNLOCK (relay still open) - not on lock. Relinquish 10:
   lock, relay locked.
-- `Present_Value` = 4 is refused and stores nothing. KNOWN GAP: the answer is a
-  Reject (reason OTHER) from the stack's decoder, not Error PROPERTY /
-  VALUE_OUT_OF_RANGE (cl. 15.9.1.3.1) - stack #3642, [`../TODO.md`](../TODO.md).
+- `Present_Value` = 4 is refused with Error PROPERTY / VALUE_OUT_OF_RANGE
+  (cl. 15.9.1.3.1) and stores nothing. Before Stack Pin `6.x` @ `69b6249f` the
+  stack's decoder answered a Reject (reason OTHER), a KNOWN GAP (stack #3642);
+  the check is counted since.
 - `Door_Status` written while the door is in service: Error PROPERTY /
   WRITE_ACCESS_DENIED.
 
@@ -175,3 +204,8 @@ values): Windows (STATIC build) 68/68 with `door_keys_test.py` skipped, one
 `[RETRY]` (a lost ReadProperty in `door_alarm_test.py`, answered on the resend);
 Linux (WSL Ubuntu 22.04, SOURCE build) 77/77, no `[RETRY]`. The stack #3642
 line still prints `[KNOWN GAP]`.
+
+Re-run 2026-10-26 against stack `6.x` @ `69b6249f`: the stack #3642 line printed
+`[GAP CLOSED]` (Error PROPERTY / VALUE_OUT_OF_RANGE), so it is now a counted
+check in `arbitration_test.py` (18 checks). Windows (STATIC build) ALL PASSED
+with `door_keys_test.py` skipped. Linux was not re-run.

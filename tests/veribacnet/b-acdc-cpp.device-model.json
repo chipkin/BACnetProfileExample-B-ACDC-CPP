@@ -1,0 +1,258 @@
+{
+  "bibbs": [
+    {
+      "enabled": true,
+      "id": "DS-RP-B",
+      "provenance": "user-entered"
+    },
+    {
+      "enabled": true,
+      "id": "DS-WP-B",
+      "provenance": "user-entered"
+    },
+    {
+      "enabled": true,
+      "id": "DS-ACAD-B",
+      "provenance": "user-entered"
+    },
+    {
+      "enabled": true,
+      "id": "DM-DDB-B",
+      "provenance": "user-entered"
+    },
+    {
+      "enabled": true,
+      "id": "DM-DOB-B",
+      "provenance": "user-entered"
+    }
+  ],
+  "epicsHeader": {
+    "characterSetsSupported": {
+      "provenance": "derived",
+      "value": "ISO 10646 (UTF-8) / ANSI X3.4"
+    },
+    "dataLinkOptions": {
+      "provenance": "derived",
+      "value": "BACnet IP, (Annex J)"
+    },
+    "deviceProfile": {
+      "provenance": "user-entered",
+      "value": "B-ACDC - BACnet Access Control Door Controller"
+    },
+    "productDescription": {
+      "provenance": "user-entered",
+      "value": "A minimal BACnet/IP access-control door controller built on the CAS BACnet Stack. It presents the three read-only sensor objects from the B-SS example plus one commandable Access Door object that a client locks, unlocks and pulse-unlocks with WriteProperty. A pulse is relinquished at its own priority after Door_Pulse_Time / Door_Extended_Pulse_Time, so the door re-locks itself; Door_Status, Lock_Status, Secured_Status and Door_Alarm_State (forcedOpen, doorOpenTooLong) report the door from a simulated lock relay and door contact. It answers ReadProperty for every required property of every object, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-ACDC profile."
+    },
+    "productName": {
+      "provenance": "user-entered",
+      "value": "CAS BACnet Stack Example - B-ACDC"
+    },
+    "specialFunctionality": {
+      "provenance": "derived",
+      "value": "none"
+    }
+  },
+  "identityMutations": [
+    {
+      "included": true,
+      "notes": "The Device object is the only object whose identity can change, and only by start-up configuration: restart the example with --deviceID <n> or --deviceName <text>. A WriteProperty to the Device's Object_Name or Object_Identifier is refused (write-access-denied), so nothing changes over the network.",
+      "objectIdentifier": {
+        "instance": 389011,
+        "type": "device"
+      },
+      "provenance": "user-entered",
+      "safeAlternateObjectIdentifier": {
+        "instance": 389911,
+        "type": "device"
+      },
+      "safeAlternateObjectName": "Chipkin Example B-ACDC Alt"
+    }
+  ],
+  "infra": {
+    "dccPassword": {
+      "provenance": "user-entered",
+      "value": ""
+    },
+    "failTimes": {
+      "provenance": "derived",
+      "value": [
+        [
+          "Notification Fail Time",
+          60
+        ],
+        [
+          "Internal Processing Fail Time",
+          2
+        ],
+        [
+          "Minimum ON/OFF Time",
+          2
+        ],
+        [
+          "Schedule Evaluation Fail Time",
+          2
+        ],
+        [
+          "External Command Fail Time",
+          5
+        ],
+        [
+          "Program Object State Change Fail Time",
+          5
+        ],
+        [
+          "Acknowledgement Fail Time",
+          2
+        ],
+        [
+          "Slave Proxy Confirm Interval",
+          6
+        ],
+        [
+          "Unconfirmed Response Fail Time",
+          4
+        ],
+        [
+          "Activate Changes Fail Time",
+          30
+        ],
+        [
+          "Auto Negotiation Fail Time",
+          15
+        ],
+        [
+          "Foreign Device Registration Fail Time",
+          10
+        ],
+        [
+          "Channel Write Fail Time",
+          30
+        ]
+      ]
+    },
+    "networkPortInstance": {
+      "provenance": "captured",
+      "value": 1
+    },
+    "rebootWindow": {
+      "provenance": "derived",
+      "value": {
+        "activateChangesMs": 30000,
+        "coldstartMs": 60000,
+        "warmstartMs": 30000
+      }
+    },
+    "reinitializePassword": {
+      "provenance": "user-entered",
+      "value": ""
+    },
+    "timeouts": {
+      "provenance": "derived",
+      "value": {
+        "apdu": 3000,
+        "reply": 1000,
+        "segment": 1000
+      }
+    },
+    "valueRestrictions": {
+      "provenance": "derived",
+      "value": [
+        {
+          "datatype": "unsigned-integer",
+          "kind": "range",
+          "max": 65535,
+          "min": 0
+        },
+        {
+          "datatype": "signed-integer",
+          "kind": "range",
+          "max": 2147483647,
+          "min": -2147483648
+        },
+        {
+          "datatype": "real",
+          "kind": "range",
+          "max": 3.4e+38,
+          "min": -3.4e+38,
+          "resolution": 0.01
+        },
+        {
+          "datatype": "character-string",
+          "kind": "length",
+          "max": 64
+        },
+        {
+          "datatype": "octet-string",
+          "kind": "length",
+          "max": 256
+        },
+        {
+          "datatype": "list",
+          "kind": "length",
+          "max": 10
+        }
+      ]
+    }
+  },
+  "snapshotCapturedAt": "2026-10-22T01:34:39.103Z",
+  "testPoints": [
+    {
+      "included": true,
+      "kind": "commandable",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "accessDoor"
+      },
+      "propertyIdentifier": "presentValue",
+      "provenance": "user-entered",
+      "suggestedTestValue": 1,
+      "writePriority": 16
+    },
+    {
+      "included": true,
+      "kind": "writable",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "accessDoor"
+      },
+      "propertyIdentifier": "doorPulseTime",
+      "provenance": "user-entered",
+      "suggestedTestValue": 50
+    },
+    {
+      "included": true,
+      "kind": "writable",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "accessDoor"
+      },
+      "propertyIdentifier": "doorExtendedPulseTime",
+      "provenance": "user-entered",
+      "suggestedTestValue": 150
+    },
+    {
+      "included": true,
+      "kind": "writable",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "accessDoor"
+      },
+      "propertyIdentifier": "doorOpenTooLongTime",
+      "provenance": "user-entered",
+      "suggestedTestValue": 600
+    },
+    {
+      "included": true,
+      "kind": "writable",
+      "notes": "Out_Of_Service, BOOLEAN; writable. While it is TRUE the lock relay holds and Door_Status, Lock_Status and Door_Alarm_State accept writes (12.26.9, Table 12-30 footnote 1); write FALSE to return the door to its Simulation.",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "accessDoor"
+      },
+      "propertyIdentifier": "outOfService",
+      "provenance": "user-entered",
+      "suggestedTestValue": true
+    }
+  ],
+  "updatedAt": "2026-10-22T01:34:39.103Z"
+}

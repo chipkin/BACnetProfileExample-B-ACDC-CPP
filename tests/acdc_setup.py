@@ -26,6 +26,7 @@ from wiretest import application_enumerated, application_unsigned  # noqa: E402,
 
 # Match main.cpp.
 DEVICE_INSTANCE = 389011
+ERROR_CLASS_OBJECT, ERROR_CODE_UNKNOWN_OBJECT = 1, 31
 OBJECT_TYPE_ACCESS_DOOR = 30
 DOOR = (OBJECT_TYPE_ACCESS_DOOR, 1)        # Access Door 1 "Cobalt"
 
@@ -58,8 +59,8 @@ def parser(description):
     arguments = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     arguments.add_argument("--exe", default=str(wiretest.default_exe(REPOSITORY, "BACnetExampleBACDC")),
                            help="path to BACnetExampleBACDC (default: build/BACnetExampleBACDC)")
-    arguments.add_argument("--port", type=int, default=47830,
-                           help="the door controller's UDP port (default 47830)")
+    arguments.add_argument("--port", type=int, default=47831,
+                           help="the door controller's UDP port (default 47831)")
     return arguments
 
 

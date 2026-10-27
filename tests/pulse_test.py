@@ -3,7 +3,7 @@
 # Public-domain example code (CC0) - see ../LICENSE.
 """B-ACDC Wire Test: a pulse unlock re-locks the door by itself (DS-ACAD-B, cl. 12.26).
 
-    python3 tests/pulse_test.py [--exe build/BACnetExampleBACDC] [--port 47830]
+    python3 tests/pulse_test.py [--exe build/BACnetExampleBACDC] [--port 47831]
 
 ANSI/ASHRAE 135-2024 12.26.16: Door_Pulse_Time is "the maximum duration of time, in
 tenths of seconds, for which the door will be unlocked when the Present_Value has a

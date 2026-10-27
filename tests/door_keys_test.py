@@ -3,7 +3,7 @@
 # Public-domain example code (CC0) - see ../LICENSE.
 """B-ACDC Wire Test: the door Simulation's own keys, observed over BACnet (Linux/macOS).
 
-    python3 tests/door_keys_test.py [--exe build/BACnetExampleBACDC] [--port 47830]
+    python3 tests/door_keys_test.py [--exe build/BACnetExampleBACDC] [--port 47831]
 
 door_alarm_test.py moves the door through Out_Of_Service. This one moves it the way
 an operator at the console does - the keys that stand in for the hardware - and

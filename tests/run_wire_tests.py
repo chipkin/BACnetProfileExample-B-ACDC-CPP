@@ -3,7 +3,7 @@
 # Public-domain example code (CC0) - see ../LICENSE.
 """Run every B-ACDC Wire Test, one after another, and report one result.
 
-    python3 tests/run_wire_tests.py [--exe build/BACnetExampleBACDC] [--port 47830]
+    python3 tests/run_wire_tests.py [--exe build/BACnetExampleBACDC] [--port 47831]
 
 Exit code 0 = every check in every script passed. [KNOWN GAP] lines are reported
 but do not fail the run (TODO.md). door_keys_test.py types the door Simulation's
@@ -17,7 +17,7 @@ from pathlib import Path
 import acdc_setup as setup
 
 TESTS = Path(__file__).resolve().parent
-SCRIPTS = ["discovery_test.py", "pulse_test.py", "arbitration_test.py", "door_alarm_test.py", "door_keys_test.py"]
+SCRIPTS = ["discovery_test.py", "configuration_test.py", "pulse_test.py", "arbitration_test.py", "door_alarm_test.py", "door_keys_test.py"]
 
 
 def main():

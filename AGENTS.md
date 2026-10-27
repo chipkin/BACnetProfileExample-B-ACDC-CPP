@@ -60,8 +60,8 @@ commands above.
 ## Run
 
 ```bash
-./build/BACnetExampleBACDC [--port 47808] [--deviceID 389011]   # Linux/macOS
-.\build\Release\BACnetExampleBACDC.exe [--port 47808] [--deviceID 389011]   # Windows
+./build/BACnetExampleBACDC [--port 47808] [--deviceID 389011] [--deviceName "Chipkin Example B-ACDC"]   # Linux/macOS
+.\build\Release\BACnetExampleBACDC.exe [--port 47808] [--deviceID 389011] [--deviceName "Chipkin Example B-ACDC"]   # Windows
 ```
 
 Interactive keys while running: `h` help, `q` quit, up/down nudge Analog Input 1,
@@ -117,8 +117,9 @@ it in the table at the end of `tests/README.md`. Then, by hand:
    then read it back: `Present_Value` = unlock, `Lock_Status` = unlocked,
    `Secured_Status` = unsecured. Write NULL at priority 8 to relinquish and
    confirm the door falls back to `Relinquish_Default` = lock.
-5. Write an out-of-range value (e.g. 9) and confirm it is refused (a Reject at
-   this Stack Pin, stack #3642 - see TODO.md).
+5. Write an out-of-range value (e.g. 9) and confirm it is refused with Error
+   PROPERTY / VALUE_OUT_OF_RANGE (a Reject before Stack Pin 6.x 69b6249f, stack
+   #3642).
 6. Confirm services that are not enabled (e.g. ReadPropertyMultiple,
    DeviceCommunicationControl) are rejected.
 7. If you changed the objects or their properties, regenerate `docs/PICS.md`

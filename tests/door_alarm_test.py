@@ -3,7 +3,7 @@
 # Public-domain example code (CC0) - see ../LICENSE.
 """B-ACDC Wire Test - Failure Modes: a door forced open, and a door held open too long.
 
-    python3 tests/door_alarm_test.py [--exe build/BACnetExampleBACDC] [--port 47830]
+    python3 tests/door_alarm_test.py [--exe build/BACnetExampleBACDC] [--port 47831]
 
 Nobody stands at the door during a test, so the Peer (a Python client) moves it the
 way the standard provides for: it takes the Access Door Out_Of_Service and writes

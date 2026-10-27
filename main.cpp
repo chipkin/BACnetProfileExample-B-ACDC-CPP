@@ -41,7 +41,8 @@
 // object this profile exists for. Each object has a colour name (the convention
 // shared across this example series):
 //
-//     Device 389011          "Chipkin Example B-ACDC"    (instance configurable with --deviceID)
+//     Device 389011          "Chipkin Example B-ACDC"    (instance configurable with --deviceID,
+//                                                        Object_Name with --deviceName)
 //     Analog Input  1        "Bronze"     (REAL, degrees Celsius; read-only)
 //     Binary Input  1        "Emerald"    (active / inactive; read-only)
 //     Multi-State Input 1    "Hot Pink"   (state 1..3; read-only)
@@ -78,7 +79,8 @@
 // Interactive keys (read by the shared helper): h = help, q = quit,
 // up/down = nudge Analog Input 1 by +/-1.1, and the door Simulation's keys:
 // o = open / close the door, f = force the door open, p = present a badge (a
-// local pulseUnlock at priority 8). Command line: --port <n>, --deviceID <n>.
+// local pulseUnlock at priority 8). Command line: --port <n>, --deviceID <n>,
+// --deviceName <text>, --xml.
 //
 // All the UDP/stack plumbing lives in common/CASExampleHelper so this file can
 // stay focused on the BACnet logic.
@@ -171,7 +173,7 @@ static const uint32_t RELIABILITY_NO_FAULT_DETECTED = 0;
 // 1. Example + device configuration
 // -----------------------------------------------------------------------------
 static const char* APP_NAME = "BACnet B-ACDC (Access Control Door Controller) Example - C++";
-static const char* APP_VERSION = "1.2.0";
+static const char* APP_VERSION = "1.3.0";
 
 // The device instance. BACnet requires this to be configurable, so it defaults
 // to 389011 (each profile example in the series has its own default, so several
@@ -195,16 +197,19 @@ static uint32_t g_deviceInstance = 389011;
 // Update VENDOR_NAME below to match.
 static const uint32_t VENDOR_IDENTIFIER = 389;
 
-// The Device object's Object_Name.
+// The Device object's Object_Name - the DEFAULT one.
 //
 // THIS IS THE ONE THAT WILL BITE YOU. Object_Name must be unique across the
-// whole BACnet internetwork, and here it is a COMPILE-TIME constant. The device
-// instance is runtime-configurable via --deviceID, so it is easy to ship two
-// units, configure their instances correctly, and still have BOTH announce
-// Object_Name "Chipkin Example B-ACDC" - a spec violation, and a hard BTL failure. In a real
-// product Object_Name must be per-unit configurable too: derive it from a serial
-// number, DIP switches, a config file, or add a --deviceName argument.
+// whole BACnet internetwork (cl. 12.1.1.4), so it must be per-unit configurable,
+// exactly like the instance. This example takes it at start-up with
+// --deviceName <text> (common/ ParseDeviceNameArg, read into g_deviceName in
+// main()); DEVICE_NAME is only what a unit announces when nobody configured it.
+// Ship two units without --deviceName and BOTH announce the same Object_Name -
+// a spec violation, and a hard BTL failure. In your product, configure the name
+// per unit (a serial number, DIP switches, a config file, or this argument) and
+// change the default below to something that says "not configured yet".
 static const char* DEVICE_NAME = "Chipkin Example B-ACDC";
+static const char* g_deviceName = DEVICE_NAME; // --deviceName, or the default
 
 // The Device object's Description. Change it to what YOUR door controller
 // actually is; this string describes this tutorial.
@@ -1046,7 +1051,7 @@ bool GetPropertyCharString(const uint32_t deviceInstance, const uint16_t objectT
     // Object_Name - the colour name for each object.
     if (propertyIdentifier == PROPERTY_IDENTIFIER_OBJECT_NAME) {
         if (objectType == OBJECT_TYPE_DEVICE && objectInstance == g_deviceInstance) {
-            return ReturnCharacterString(DEVICE_NAME, value, valueElementCount, maxElementCount, encodingType);
+            return ReturnCharacterString(g_deviceName, value, valueElementCount, maxElementCount, encodingType);
         }
         if (objectType == OBJECT_TYPE_ANALOG_INPUT && objectInstance == ANALOG_INPUT_INSTANCE) {
             return ReturnCharacterString("Bronze", value, valueElementCount, maxElementCount, encodingType);
@@ -1133,9 +1138,9 @@ bool SetPropertyEnumerated(const uint32_t deviceInstance, const uint16_t objectT
             // An Access Door's Present_Value is a BACnetDoorValue: lock (0),
             // unlock (1), pulseUnlock (2), or extendedPulseUnlock (3). Reject
             // anything else with value-out-of-range - validating the written value
-            // is part of being a conformant DS-WP-B / DS-ACAD-B device. (At this
-            // Stack Pin the stack itself refuses such a value with a Reject while
-            // decoding, so this check is not reached - stack #3642, TODO.md.)
+            // is part of being a conformant DS-WP-B / DS-ACAD-B device. (Before
+            // Stack Pin 6.x 69b6249f the stack refused such a value with a Reject
+            // while decoding, before this check - stack #3642, now fixed.)
             if (value > DOOR_VALUE_EXTENDED_PULSE_UNLOCK) {
                 *errorCode = ERROR_CODE_VALUE_OUT_OF_RANGE;
                 return false;
@@ -1295,11 +1300,17 @@ int main(int argc, char** argv) {
     // --- Command line + version --------------------------------------------
     // --help / --version print and exit, so handle them before we bind a socket
     // or touch the stack.
-    if (CASExampleHelper::HandleHelpAndVersionArgs(argc, argv, APP_NAME, APP_VERSION)) {
+    // The help lists only the options this example reads: no --dcc-password (B-ACDC
+    // does not execute DeviceCommunicationControl), and --deviceName (read below).
+    if (CASExampleHelper::HandleHelpAndVersionArgs(argc, argv, APP_NAME, APP_VERSION,
+                                                   false,   // no --dcc-password
+                                                   true)) { // --deviceName
         return 0;
     }
     const uint16_t port = CASExampleHelper::ParsePortArg(argc, argv, 47808);
     g_deviceInstance = CASExampleHelper::ParseDeviceIdArg(argc, argv, g_deviceInstance);
+    g_deviceName = CASExampleHelper::ParseDeviceNameArg(argc, argv, DEVICE_NAME);
+    CASExampleHelper::ParseXmlLogArg(argc, argv); // --xml: dump every RX/TX frame as XML instead of one line (off by default)
     CASExampleHelper::PrintVersion(APP_NAME, APP_VERSION);
 
     // --- Bind the BACnet/IP socket -----------------------------------------
@@ -1509,7 +1520,7 @@ int main(int argc, char** argv) {
     CASExampleHelper::SendIAm(g_deviceInstance);
 
     printf("FYI: Device %u (\"%s\") ready. Vendor ID %u. Press 'h' for help.\n",
-           g_deviceInstance, DEVICE_NAME, VENDOR_IDENTIFIER);
+           g_deviceInstance, g_deviceName, VENDOR_IDENTIFIER);
     printf("FYI: Access Door 1 (Cobalt) starts %s, door shut. WriteProperty its Present_Value "
            "(0=lock, 1=unlock, 2=pulseUnlock, 3=extendedPulseUnlock) to command it.\n",
            DoorValueName(ResolveDoorValue(&g_accessDoor)));
