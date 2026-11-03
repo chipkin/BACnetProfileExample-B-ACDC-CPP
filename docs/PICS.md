@@ -18,7 +18,7 @@ see [README.md](../README.md).
 | **Vendor Identifier** | 389 |
 | **Product Name** | CAS BACnet Stack Example - B-ACDC |
 | **Product Model Number** | CAS BACnet Stack Example - B-ACDC |
-| **Application Software Version** | 1.3.0 (`APP_VERSION` in `main.cpp`) |
+| **Application Software Version** | 1.3.1 (`APP_VERSION` in `main.cpp`) |
 | **Firmware Revision** | the linked CAS BACnet Stack version (6.0.23.0 at this Stack Pin) |
 | **BACnet Protocol Version** | 1 |
 | **BACnet Protocol Revision** | 30 |
@@ -85,7 +85,7 @@ around.
 
 Segmentation is **supported in both directions**
 (`Segmentation_Supported` = `segmented-both`), by the stack: at `6.x` @
-`69b6249f` the customer build compiles `STACK_OPTION_SEGMENTATION` in (stack
+`1e7dffe2b` the customer build compiles `STACK_OPTION_SEGMENTATION` in (stack
 #2992), and this example keeps the stack's defaults - `Max_Segments_Accepted`
 16 and `APDU_Segment_Timeout` 5000 ms. Table 12-13 footnote 1: "These
 properties are required if, and shall be present only if, segmentation of any
@@ -104,7 +104,7 @@ Table 12-30 footnote 1) - `Door_Status`, `Lock_Status` and `Door_Alarm_State`;
 written while in service they are refused with `write-access-denied`. A
 `Present_Value` that is not a BACnetDoorValue is refused with the
 `value-out-of-range` Error of clause 15.9.1.3.1 (before Stack Pin `6.x` @
-`69b6249f` the stack answered a Reject, reason OTHER - stack #3642). No object is dynamically
+`1e7dffe2b` the stack answered a Reject, reason OTHER - stack #3642). No object is dynamically
 creatable or deletable.
 
 | Object type | Instance | Object_Name | Optional properties supported |
