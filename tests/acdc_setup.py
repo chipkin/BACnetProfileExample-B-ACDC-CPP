@@ -4,11 +4,11 @@
 
 The setup, all on one host:
 
-    test client (127.0.0.1, ephemeral UDP port) - the Peer: a Python BACnet client
+    test client (127.0.0.1, ephemeral UDP port) - the client: a Python BACnet client
         |  BACnet/IP, unicast
     BACnetExampleBACDC   UDP --port   Access Door 1 "Cobalt"
 
-The Peer plays the part of whatever commands the door on a real site - an access
+The client plays the part of whatever commands the door on a real site - an access
 control panel (B-AACC), a fire-alarm interface, a commissioning tool. It writes and
 reads the door over the wire exactly as those would; nothing reaches into the
 example any other way.
@@ -69,7 +69,7 @@ def start_door(args, label="door"):
 
 
 class Door:
-    """Access Door 1 as the Peer sees it: a wiretest.Client aimed at the door controller.
+    """Access Door 1 as the client sees it: a wiretest.Client aimed at the door controller.
     One retry, as a BACnet client makes (it prints [RETRY] if it is ever needed)."""
 
     def __init__(self, args):

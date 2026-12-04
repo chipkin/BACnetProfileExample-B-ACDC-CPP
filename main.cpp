@@ -5,19 +5,19 @@
 // BACnet Profile Example - B-ACDC (Access Control Door Controller) - C++
 //
 // This example implements the BACnet "B-ACDC" (Access Control Door Controller)
-// device profile with the CAS BACnet Stack. It is the B-SS (Smart Sensor)
-// example plus the one thing that makes a door controller: an Access Door object
-// that a client can LOCK and UNLOCK with WriteProperty.
+// device profile with the CAS BACnet Stack: a small device with one Access Door
+// object that a client can LOCK and UNLOCK with WriteProperty.
 //
-// A B-ACDC (ANSI/ASHRAE 135, Annex L.7 - Miscellaneous) is a small, focused
+// A B-ACDC (ANSI/ASHRAE 135-2024, Annex L.7 - Miscellaneous) is a small, focused
 // device. Its mandatory capabilities are:
 //
-//     DS-RP-B    - respond to ReadProperty requests (like B-SS)
+//     DS-RP-B    - respond to ReadProperty requests
 //     DS-WP-B    - allow other devices to WriteProperty its objects
 //     DS-ACAD-B  - present an Access Door object whose Present_Value is
 //                  readable and writable (this is the profile's defining BIBB)
 //     DM-DDB-B   - answer Who-Is with I-Am        (handled by the stack)
 //     DM-DOB-B   - answer Who-Has with I-Have     (handled by the stack)
+//     DM-DCC-B   - execute DeviceCommunicationControl (password-checked, section 5)
 //
 // A B-ACDC requires NO alarms/events, NO scheduling, NO trending, and NO COV -
 // so this example deliberately does not enable any of them. That is the whole
@@ -28,18 +28,18 @@
 // forcedOpen or doorOpenTooLong - it just does not send event notifications
 // about it.
 //
-// THE PROFILE FUNCTION - what makes this a door controller and not just a device
-// with a door-shaped object - is in section 1b, "The door Simulation", and the
+// WHAT A B-ACDC IS FOR - what makes this a door controller and not just a device
+// with a door-shaped object - is in section 2, "The door simulation", and the
 // tick in main(): a lock relay that follows the commanded Present_Value, a
 // door-position contact, pulse unlocks that RE-LOCK on their own after
 // Door_Pulse_Time (clause 12.26.4 / 12.26.16), and the two classic door alarms,
 // forced open and held open too long (12.26.19 / 12.26.20). The relay and the
-// contact are SIMULATION: on a real controller they are a GPIO output and a GPIO
+// contact are SIMULATED: on a real controller they are a GPIO output and a GPIO
 // input; everything BACnet does with them is real.
 //
-// The device keeps the three read-only sensor objects from B-SS and adds the one
-// object this profile exists for. Each object has a colour name (the convention
-// shared across this example series):
+// The device has three read-only sensor objects and the one object this
+// profile exists for. Each object has a colour name (the convention shared
+// across this example series):
 //
 //     Device 389011          "Chipkin Example B-ACDC"    (instance configurable with --deviceID,
 //                                                        Object_Name with --deviceName)
@@ -50,8 +50,8 @@
 //     Network Port 1         "Vermilion"  (the BACnet/IP port - required)
 //
 // THE ACCESS DOOR IS COMMANDABLE. This is the key thing to understand, and it is
-// the same mechanism the B-SA (Smart Actuator) example uses for its outputs: the
-// door's Present_Value is NOT stored directly. It is resolved by the stack from a
+// the same mechanism any commandable BACnet object (an Analog Output, say) uses:
+// the door's Present_Value is NOT stored directly. It is resolved by the stack from a
 // 16-slot BACnet Priority_Array plus a Relinquish_Default. A
 // WriteProperty(Present_Value, value, priority) sets a slot; writing NULL
 // relinquishes it; the stack reports the highest-priority non-null slot (or
@@ -77,10 +77,11 @@
 // all three.
 //
 // Interactive keys (read by the shared helper): h = help, q = quit,
-// up/down = nudge Analog Input 1 by +/-1.1, and the door Simulation's keys:
+// up/down = nudge Analog Input 1 by +/-1.1, and the door simulation's keys:
 // o = open / close the door, f = force the door open, p = present a badge (a
 // local pulseUnlock at priority 8). Command line: --port <n>, --deviceID <n>,
-// --deviceName <text>, --xml.
+// --deviceName <text>, --xml. The DeviceCommunicationControl password is the
+// DCC_PASSWORD constant below.
 //
 // All the UDP/stack plumbing lives in common/CASExampleHelper so this file can
 // stay focused on the BACnet logic.
@@ -106,21 +107,22 @@
 using namespace CASBACnetStackExampleConstants;
 
 // -----------------------------------------------------------------------------
-// 0. Access-Control constants used only by this example
-//
-// The shared common/CASBACnetStackExampleConstants.h carries the enumeration
-// values every example needs. The Access Door values below are specific to this
-// profile, so they live here - the same style, with the stack header that owns
-// the full enumeration cited above each block. Copy these into your own project
-// alongside the ones you take from common/.
+// 1. Configuration: the device's identity, its objects and their values
 // -----------------------------------------------------------------------------
 
+// Constants used only by this example (not in common/). The shared
+// common/CASBACnetStackExampleConstants.h carries the values every example
+// needs; the Access Door values below are specific to this profile. The numbers
+// are the BACnetObjectType, BACnetPropertyIdentifier, BACnetDoorValue,
+// BACnetDoorStatus, BACnetLockStatus, BACnetDoorSecuredStatus,
+// BACnetDoorAlarmState, BACnetErrorCode and BACnetReliability values of
+// ANSI/ASHRAE 135-2024 clause 21. Copy them into your own project alongside the
+// ones you take from common/.
+
 // -- Access Door object type (Object_Type enumeration) ----------------------
-//    Full list: submodules/cas-bacnet-stack/source/BACnetObjectType.h
 static const uint16_t OBJECT_TYPE_ACCESS_DOOR = 30;
 
 // -- Access Door property identifiers (Property_Identifier enumeration) ------
-//    Full list: submodules/cas-bacnet-stack/source/BACnetPropertyIdentifier.h
 static const uint32_t PROPERTY_IDENTIFIER_RELIABILITY = 103;
 static const uint32_t PROPERTY_IDENTIFIER_DOOR_ALARM_STATE = 226;
 static const uint32_t PROPERTY_IDENTIFIER_DOOR_EXTENDED_PULSE_TIME = 227;
@@ -131,7 +133,6 @@ static const uint32_t PROPERTY_IDENTIFIER_LOCK_STATUS = 233;
 static const uint32_t PROPERTY_IDENTIFIER_SECURED_STATUS = 235;
 
 // -- BACnetDoorValue - what an Access Door's Present_Value means -------------
-//    Full list: submodules/cas-bacnet-stack/source/BACnetDoorValue.h
 //    This is what a client WRITES to lock or unlock the door.
 static const uint32_t DOOR_VALUE_LOCK = 0;
 static const uint32_t DOOR_VALUE_UNLOCK = 1;
@@ -139,7 +140,6 @@ static const uint32_t DOOR_VALUE_PULSE_UNLOCK = 2;          // momentary unlock
 static const uint32_t DOOR_VALUE_EXTENDED_PULSE_UNLOCK = 3; // longer momentary unlock
 
 // -- BACnetDoorStatus (optional Door_Status) - is the door physically shut? --
-//    Full list: submodules/cas-bacnet-stack/source/BACnetDoorStatus.h
 static const uint32_t DOOR_STATUS_CLOSED = 0;
 static const uint32_t DOOR_STATUS_OPENED = 1;
 static const uint32_t DOOR_STATUS_UNUSED = 4;
@@ -156,7 +156,6 @@ static const uint32_t SECURED_STATUS_SECURED = 0;
 static const uint32_t SECURED_STATUS_UNSECURED = 1;
 
 // -- BACnetDoorAlarmState (optional Door_Alarm_State) - is the door in trouble?
-//    Full list: submodules/cas-bacnet-stack/source/BACnetDoorAlarmState.h
 static const uint32_t DOOR_ALARM_STATE_NORMAL = 0;
 static const uint32_t DOOR_ALARM_STATE_DOOR_OPEN_TOO_LONG = 2;
 static const uint32_t DOOR_ALARM_STATE_FORCED_OPEN = 3;
@@ -166,12 +165,8 @@ static const uint32_t DOOR_ALARM_STATE_LAST = 8;     // egressOpen
 static const uint32_t ERROR_CODE_WRITE_ACCESS_DENIED = 40;
 
 // -- BACnetReliability - required on an Access Door -------------------------
-//    Full list: submodules/cas-bacnet-stack/source/BACnetReliability.h
 static const uint32_t RELIABILITY_NO_FAULT_DETECTED = 0;
 
-// -----------------------------------------------------------------------------
-// 1. Example + device configuration
-// -----------------------------------------------------------------------------
 static const char* APP_NAME = "BACnet B-ACDC (Access Control Door Controller) Example - C++";
 static const char* APP_VERSION = "1.3.1";
 
@@ -189,6 +184,8 @@ static uint32_t g_deviceInstance = 389011;
 //
 // This block is the ship checklist. Every constant below has a note saying what
 // to change it to; nothing here is safe to leave at its example value.
+// The full checklist for a new device:
+//   https://bacnetstack.com/documentation/getting-started/new-device-checklist/
 // -----------------------------------------------------------------------------
 
 // Your BACnet Vendor Identifier. 389 = Chipkin Automation Systems; change this
@@ -213,10 +210,15 @@ static const char* g_deviceName = DEVICE_NAME; // --deviceName, or the default
 
 // The Device object's Description. Change it to what YOUR door controller
 // actually is; this string describes this tutorial.
-static const char* DEVICE_DESCRIPTION =
+// Keep it to 255 octets (UTF-8 bytes) or fewer: the stack refuses a character
+// string over 255 octets from a callback, and a ReadProperty of it gets an
+// Error (value-out-of-range). The static_assert below checks it at compile time.
+static const char DEVICE_DESCRIPTION[] =
     "Chipkin CAS BACnet Stack example - B-ACDC (Access Control Door Controller) profile. "
     "Demonstrates DS-ACAD-B: an Access Door that locks, unlocks, pulse-unlocks and re-locks "
     "itself, with a simulated lock relay and door contact.";
+static_assert(sizeof(DEVICE_DESCRIPTION) - 1 <= 255,
+              "DEVICE_DESCRIPTION is over 255 octets; the stack would refuse it");
 
 // Device identity strings (read by clients, and used to populate I-Am).
 //   VENDOR_NAME - your company name; it must match VENDOR_IDENTIFIER above.
@@ -225,12 +227,16 @@ static const char* DEVICE_DESCRIPTION =
 static const char* VENDOR_NAME = "Chipkin Automation Systems";
 static const char* MODEL_NAME = "CAS BACnet Stack Example - B-ACDC";
 
+// DeviceCommunicationControl password (DM-DCC-B). A management station must send
+// this password with a DeviceCommunicationControl request; a wrong or missing one
+// is refused with SECURITY / password-failure. "" would mean no password
+// required. Pick your own password (and store it somewhere better than a
+// compile-time string literal - a config file or secure storage) before you ship.
+static const char* DCC_PASSWORD = "olive";
+
 // Application_Software_Version (12) is just APP_VERSION - one source of
 // truth, so it can never drift from what --version/the startup banner
-// prints (it did drift: this used to be a separate hardcoded "1.0.0"
-// constant nobody updated across several patch releases - found via a real
-// device read, not code review, by someone actually testing the built
-// device's Device object properties).
+// prints.
 //
 // Firmware_Revision (44) is meant to name the underlying platform/stack,
 // not this example's own version - built at runtime from the CAS BACnet
@@ -251,7 +257,6 @@ static const uint32_t MULTI_STATE_INPUT_NUMBER_OF_STATES = 3;
 // The Network Port object - every BACnet device must have one. It represents
 // the BACnet/IP port this device communicates on.
 static const uint32_t NETWORK_PORT_INSTANCE = 1;       // "Vermilion"
-static const uint32_t MAX_APDU_LENGTH = 1476;          // BACnet/IP APDU length
 
 // BACnet/IP addressing the Network Port reports. The IP address and subnet mask
 // are filled in at start-up from the host's primary interface; the gateway is
@@ -273,7 +278,7 @@ static const uint32_t BACNET_PRIORITY_ARRAY_SIZE = 16;
 
 // The Access Door's three REQUIRED timing properties, in tenths of a second (the
 // units BACnet defines for them - clause 12.26.16, .17 and .19). The door
-// Simulation (section 1b) runs on exactly these numbers:
+// simulation (section 2) runs on exactly these numbers:
 //   Door_Pulse_Time          - how long a pulseUnlock holds the door unlocked
 //                              before the controller relinquishes it.
 //   Door_Extended_Pulse_Time - the same, for extendedPulseUnlock (e.g. an
@@ -290,8 +295,8 @@ static uint32_t g_doorOpenTooLongTime = 300;     // 30.0 seconds
 // A BACnet commandable value: a 16-slot Priority_Array plus a Relinquish_Default.
 // Each slot is either null (relinquished) or holds a commanded value. A real
 // device would map the resolved Present_Value onto its physical output; here we
-// just store the commands. This struct is identical to the one in the B-SA
-// example - a commandable object works the same way whatever its object type.
+// just store the commands. A commandable object works the same way whatever its
+// object type, so this struct can serve an Analog or Binary Output unchanged.
 struct Commandable {
     bool isSet[16];           // is slot i (1..16) commanded?
     double value[16];         // the commanded value at slot i
@@ -354,7 +359,7 @@ static bool ReadPrioritySlot(const Commandable* c, uint32_t propertyIdentifier,
 // Resolve the door's effective Present_Value the same way the stack does: the
 // highest-priority commanded slot wins, otherwise Relinquish_Default. The stack
 // serves Present_Value itself; the application needs the same answer to drive
-// the door hardware (the lock relay in section 1b follows it).
+// the door hardware (the lock relay in section 2 follows it).
 static uint32_t ResolveDoorValue(const Commandable* c) {
     for (uint32_t i = 0; i < BACNET_PRIORITY_ARRAY_SIZE; i++) {
         if (c->isSet[i]) {
@@ -376,13 +381,13 @@ static const char* DoorValueName(uint32_t doorValue) {
 }
 
 // -----------------------------------------------------------------------------
-// 1b. The door Simulation - the Profile Function
+// 2. The door simulation: what a B-ACDC is for - lock, unlock, re-lock, alarms
 //
 // A B-ACDC's job is to lock a door, unlock it on command, and re-lock it again.
 // The BACnet half of that is the commandable Present_Value above. This section is
 // the other half: what a real controller does with the result.
 //
-//   SIMULATION (stands in for hardware; outside the BACnet Surface):
+//   SIMULATED (stands in for hardware; not BACnet code):
 //     g_lockRelayUnlocked  - the strike/maglock relay. A GPIO OUTPUT on a real
 //                            controller. It follows the commanded Present_Value.
 //     g_doorContactOpen    - the door-position contact (a reed switch). A GPIO
@@ -410,7 +415,7 @@ static const char* DoorValueName(uint32_t doorValue) {
 //
 // Everything runs from DoorTick(), called once per pass of the main loop next to
 // BACnetStack_Tick(). Nothing here blocks, and nothing here touches the network:
-// the stack answers reads from the callbacks in section 2, which read this state.
+// the stack answers reads from the callbacks in section 3, which read this state.
 // -----------------------------------------------------------------------------
 
 // Milliseconds on a clock that never jumps (wall-clock changes do not shorten a
@@ -426,7 +431,7 @@ static bool g_doorContactOpen = false;   // the door contact: false = door shut
 
 // When each priority slot's pulse expires, in NowMilliseconds() terms; 0 = the
 // slot holds no running pulse. Kept beside g_accessDoor rather than inside the
-// Commandable struct, so that struct stays identical to the B-SA example's.
+// Commandable struct, so that struct stays the same for any commandable object.
 static uint64_t g_pulseExpiresAtMs[16] = { 0 };
 
 // --- Out_Of_Service (12.26.9) ------------------------------------------------
@@ -667,7 +672,7 @@ static void DoorTick() {
     }
 }
 
-// The door Simulation's keys, listed after the shared help text.
+// The door simulation's keys, listed after the shared help text.
 static void PrintDoorKeys() {
     printf("Door Simulation:\n");
     printf("  o     - open / close the door (the door contact)\n");
@@ -676,69 +681,27 @@ static void PrintDoorKeys() {
 }
 
 // -----------------------------------------------------------------------------
-// 2. Property "get" callbacks
+// 3. Property Get callbacks: answer a client's ReadProperty
+//    https://bacnetstack.com/documentation/using-the-stack/serving-property-values/
 //
-// The stack calls these when a client reads a property. For each data type the
-// stack uses a separate callback. We return true (and fill *value) when we
-// recognise the (object, property) pair, and false otherwise.
+// The stack calls these when a client reads a property, one callback per data
+// type. Return true (and fill *value) for an (object, property) pair you serve,
+// and false for anything else.
 //
-// THE errorCode OUT-PARAMETER. Every Get callback ends with uint32_t* errorCode.
-// The stack PRESETS it to success (84) before the call, and reads it only if you
-// return false. That gives a declining callback two distinct meanings:
+// A false return is not always an error on the wire. The stack answers an error
+// only for the few properties it will not invent (Present_Value,
+// Number_Of_States, Relinquish_Default, Local_Date, Local_Time). For any other
+// property it substitutes a default: Object_Name "Object <type>,<instance>",
+// Units no-units, otherwise a zero value. Required Device properties such as
+// Max_APDU_Length_Accepted are answered that way, so do not end a callback with
+// an error. The last argument, errorCode, is read only when you return false:
+// set it only where this device knows the read is wrong (here, only State_Text
+// with an index past the end).
 //
-//   1. return false and LEAVE errorCode ALONE  -> "I have no opinion on this
-//      property." The stack falls back to its own handling (see below).
-//   2. return false and SET *errorCode         -> "This read fails, with THIS
-//      BACnet error." The client gets exactly that Error-PDU.
-//
-// Option 2 is new (CAS BACnet Stack issue #974); before it, a Get callback had
-// no way to name an error at all. Do not reach for it reflexively - option 1 is
-// still the right answer most of the time, for the reason in the next paragraph.
-//
-// WHAT false-WITHOUT-AN-ERROR-CODE ACTUALLY DOES - the most important paragraph
-// in this file, and the opposite of what most people assume. It does NOT
-// reliably produce a BACnet error. The stack errors only for the handful of
-// properties it refuses to invent: Present_Value, Number_Of_States,
-// Relinquish_Default, Local_Date, Local_Time, and a Network Port's APDU_Length
-// (declining one of those now reads back as Error: read-access-denied, where
-// older stack versions said value-not-initialized).
-// For EVERYTHING ELSE, a false return means the stack SILENTLY SUBSTITUTES a
-// default:
-//     Object_Name -> the literal string "undefined"
-//     Units       -> no-units (95)
-//     otherwise   -> a datatype zero-value
-//
-// AND THAT FALLBACK IS LORE-BEARING, WHICH IS WHY WE DO NOT "FIX" IT HERE.
-// It is tempting to end every callback with *errorCode = unknown-property so
-// nothing is ever silently invented. That breaks the device. The stack relies on
-// the decline-and-fabricate path to answer required properties the application
-// is not expected to serve - the Device's Max_APDU_Length_Accepted, APDU_Timeout
-// and Number_Of_APDU_Retries among them. Name an error on the catch-all return
-// and those required properties start failing instead of answering.
-// So: set *errorCode ONLY where THIS device knows the read is wrong. There is
-// exactly one such case below (State_Text with an out-of-range array index); the
-// catch-all `return false` at the end of each callback deliberately leaves
-// errorCode alone.
-//
-// ADDING AN OBJECT? READ THIS FIRST.
-// The consequence is the opposite of reassuring. These callbacks are not
-// uniformly strict:
-//   - GetPropertyReal / GetPropertyEnumerated / GetPropertyUnsignedInteger match
-//     on object type AND INSTANCE (directly, or via GetCommandable(), which
-//     looks up the exact type+instance pair). A new instance falls through every
-//     one of those checks.
-//   - GetPropertyBool serves Out_Of_Service on object TYPE ONLY, so a new
-//     instance of an existing type gets Out_Of_Service for free.
-// So a half-added object does NOT fail loudly. Its Present_Value errors (that
-// one is in the list above) - but its Object_Name reads back as "undefined" and
-// its Units as no-units, with no error at all. Add two objects that way and BOTH
-// report Object_Name "undefined": duplicate object names within one device, which
-// is a spec violation and a hard BTL failure, and which every scan tool will show
-// you as a healthy object. The device looks fine and is non-conformant.
-//
-// So: when you add an instance, walk EVERY callback below, then read back every
-// required property of the new object and DIFF IT against the existing one. Do
-// not trust "it scanned OK" - that is exactly the failure mode.
+// Adding an object? Most callbacks match on type AND instance (directly, or via
+// GetCommandable()), so a new instance falls through them silently. TUTORIAL.md
+// "Add a second analog input" lists every edit, and why the result must be read
+// back and compared.
 // -----------------------------------------------------------------------------
 
 // REAL (floating point) - the Analog Input's Present_Value.
@@ -747,7 +710,7 @@ bool GetPropertyReal(const uint32_t deviceInstance, const uint16_t objectType,
                      float* value, const bool useArrayIndex,
                      const uint32_t propertyArrayIndex, uint32_t* errorCode) {
     (void)useArrayIndex;
-    (void)errorCode;   // see "THE errorCode OUT-PARAMETER" above: we decline without naming an error
+    (void)errorCode;   // see the section 3 header: we decline without naming an error
     (void)propertyArrayIndex;
     if (deviceInstance == g_deviceInstance &&
         objectType == OBJECT_TYPE_ANALOG_INPUT &&
@@ -804,7 +767,7 @@ bool GetPropertyEnumerated(const uint32_t deviceInstance, const uint16_t objectT
     // Present_Value is an enumerated BACnetDoorValue driven through the
     // Priority_Array. We serve the array slots and Relinquish_Default; the stack
     // computes Present_Value from them. (Do NOT answer Present_Value here - see
-    // the note in main() and the B-SA example.)
+    // "Make the Access Door commandable" in main().)
     const Commandable* c = GetCommandable(objectType, objectInstance);
     if (c != NULL) {
         bool slotIsSet = false;
@@ -830,7 +793,7 @@ bool GetPropertyEnumerated(const uint32_t deviceInstance, const uint16_t objectT
         // The four status properties below are OPTIONAL (clause 12.26). We
         // expose them because they are what makes a door controller useful: they
         // report what the door IS, next to what it was COMMANDED to be (the
-        // Present_Value). They come from the door Simulation in section 1b - the
+        // Present_Value). They come from the door simulation in section 2 - the
         // contact, the relay, and the alarm logic - or, while Out_Of_Service is
         // TRUE, from the values a client wrote.
         if (propertyIdentifier == PROPERTY_IDENTIFIER_DOOR_STATUS) {
@@ -888,10 +851,6 @@ bool GetPropertyUnsignedInteger(const uint32_t deviceInstance, const uint16_t ob
         return true;
     }
     if (objectType == OBJECT_TYPE_NETWORK_PORT && objectInstance == NETWORK_PORT_INSTANCE) {
-        if (propertyIdentifier == PROPERTY_IDENTIFIER_APDU_LENGTH) {
-            *value = MAX_APDU_LENGTH;
-            return true;
-        }
         if (propertyIdentifier == PROPERTY_IDENTIFIER_REFERENCE_PORT) {
             *value = NETWORK_PORT_REFERENCE_PORT_NONE;
             return true;
@@ -903,7 +862,7 @@ bool GetPropertyUnsignedInteger(const uint32_t deviceInstance, const uint16_t ob
     }
 
     // --- The Access Door's REQUIRED timing properties ------------------------
-    // Unlike the outputs in B-SA, an Access Door has three required Unsigned
+    // Unlike most commandable objects, an Access Door has three required Unsigned
     // properties of its own. All three are in TENTHS OF A SECOND.
     if (objectType == OBJECT_TYPE_ACCESS_DOOR && objectInstance == ACCESS_DOOR_INSTANCE) {
         switch (propertyIdentifier) {
@@ -1001,7 +960,9 @@ static bool ReturnCharacterString(const char* text, char* value,
                                   const uint32_t maxElementCount,
                                   uint8_t* encodingType) {
     uint32_t length = (uint32_t)strlen(text);
-    if (length > maxElementCount) {
+    // The stack holds at most maxElementCount - 1 octets: a string that fills the
+    // whole buffer is refused, so cut it one octet shorter.
+    if (maxElementCount > 0 && length >= maxElementCount) {
         // Truncate SILENTLY to fit the stack's buffer. maxElementCount is
         // MAX_CHARACTER_STRING_SIZE (256 in this build), and our longest string
         // (DEVICE_DESCRIPTION) fits with room to spare - so this never trips
@@ -1010,7 +971,7 @@ static bool ReturnCharacterString(const char* text, char* value,
         // with nothing on the wire or console to tell you. If you lengthen any
         // served string, check it against MAX_CHARACTER_STRING_SIZE for your
         // target, or make this truncation loud.
-        length = maxElementCount;
+        length = maxElementCount - 1;
     }
     memcpy(value, text, length);
     *valueElementCount = length;
@@ -1093,14 +1054,14 @@ bool GetPropertyCharString(const uint32_t deviceInstance, const uint16_t objectT
 }
 
 // -----------------------------------------------------------------------------
-// 2b. Property "set" callbacks - the heart of B-ACDC (DS-WP-B / DS-ACAD-B)
+// 4. Property Set callbacks: commanding the door - the heart of B-ACDC (DS-WP-B / DS-ACAD-B)
 //
 // The stack calls these when a client sends WriteProperty to the door's
 // Present_Value. The value arrives already decoded, together with the priority
 // (1..16) the client wrote at. We store it in the door's Priority_Array; the
 // stack recomputes Present_Value from the array on the next read. A
 // WriteProperty of NULL relinquishes a slot and arrives through SetPropertyNull.
-// A pulse also starts the countdown DoorTick() relinquishes it on (section 1b).
+// A pulse also starts the countdown DoorTick() relinquishes it on (section 2).
 // The other writable door properties - the three timers, Out_Of_Service, and the
 // out-of-service-only Door_Status / Lock_Status / Door_Alarm_State - come here too.
 //
@@ -1138,14 +1099,12 @@ bool SetPropertyEnumerated(const uint32_t deviceInstance, const uint16_t objectT
             // An Access Door's Present_Value is a BACnetDoorValue: lock (0),
             // unlock (1), pulseUnlock (2), or extendedPulseUnlock (3). Reject
             // anything else with value-out-of-range - validating the written value
-            // is part of being a conformant DS-WP-B / DS-ACAD-B device. (Before
-            // Stack Pin 6.x 69b6249f the stack refused such a value with a Reject
-            // while decoding, before this check - stack #3642, now fixed.)
+            // is part of being a conformant DS-WP-B / DS-ACAD-B device.
             if (value > DOOR_VALUE_EXTENDED_PULSE_UNLOCK) {
                 *errorCode = ERROR_CODE_VALUE_OUT_OF_RANGE;
                 return false;
             }
-            // CommandDoor (section 1b) stores the command and, for a pulse, starts
+            // CommandDoor (section 2) stores the command and, for a pulse, starts
             // the countdown that DoorTick() relinquishes it on.
             CommandDoor(priority, value, "WriteProperty");
             return true;
@@ -1217,7 +1176,7 @@ bool SetPropertyNull(const uint32_t deviceInstance, const uint16_t objectType,
 }
 
 // BOOLEAN write - Access Door 1 (Cobalt) Out_Of_Service. TRUE decouples the door
-// object from the (simulated) hardware; see SetDoorOutOfService in section 1b.
+// object from the (simulated) hardware; see SetDoorOutOfService in section 2.
 bool SetPropertyBool(const uint32_t deviceInstance, const uint16_t objectType,
                      const uint32_t objectInstance, const uint32_t propertyIdentifier,
                      const bool value, const bool useArrayIndex,
@@ -1266,7 +1225,79 @@ bool SetPropertyUnsignedInteger(const uint32_t deviceInstance, const uint16_t ob
 }
 
 // -----------------------------------------------------------------------------
-// 3. main()
+// 5. DeviceCommunicationControl: password-checked communication control (DM-DCC-B)
+//    https://bacnetstack.com/documentation/using-the-stack/device-communication-control/
+//
+// A management station sends DeviceCommunicationControl to tell a device to stop
+// or resume initiating messages - useful to quiet a noisy device during
+// commissioning. The CAS BACnet Stack runs the enable/disable state machine (and
+// the optional re-enable timer); this callback checks the optional password and
+// tells the application what was asked.
+//
+// Return true to accept. On a false return, set *errorCode to the error you
+// mean, on every path. If you leave it unset, DeviceCommunicationControl answers
+// SECURITY / password-failure (the stack presets that code).
+// DeviceCommunicationControl sends optional-functionality-not-supported and
+// service-request-denied as SERVICES errors, and any other code as SECURITY /
+// password-failure.
+// -----------------------------------------------------------------------------
+
+// The password check. A device with no configured password (DCC_PASSWORD == "")
+// accepts any request. The stack hands over the password with its length;
+// compare the length first, then the bytes - never strcmp a BACnet
+// CharacterString, which may legitimately contain a NUL. The byte loop does not
+// stop at the first wrong byte, but do not read it as a security measure: the
+// password crosses the wire in PLAINTEXT, so it is a guard against accidents,
+// not a security boundary. If you need real protection, use BACnet/SC.
+static bool PasswordAccepted(const char* password, uint32_t passwordLength) {
+    const uint32_t requiredLength = (uint32_t)strlen(DCC_PASSWORD);
+    if (requiredLength == 0) {
+        return true; // no password required
+    }
+    if (password == NULL || passwordLength != requiredLength) {
+        return false;
+    }
+    unsigned diff = 0;
+    for (uint32_t i = 0; i < requiredLength; ++i) {
+        diff |= (unsigned)((unsigned char)password[i] ^ (unsigned char)DCC_PASSWORD[i]);
+    }
+    return diff == 0;
+}
+
+// enableDisable: 0 = enable (resume), 1 = disable (deprecated), 2 =
+// disable-initiation (keep responding, stop initiating). This door controller
+// initiates very little - its start-up I-Am - and an I-Am that answers a Who-Is
+// is still sent while initiation is disabled (cl. 16.1.1.3.1).
+// useTimeDuration/timeDuration: if set, the device re-enables itself after
+// timeDuration minutes; the stack runs that timer. At Protocol_Revision 20 and
+// later the stack refuses the deprecated plain "disable" (1) with
+// service-request-denied, even if this callback accepts it.
+bool DeviceCommunicationControl(const uint32_t deviceInstance, const uint8_t enableDisable,
+                                const char* password, const uint8_t passwordLength,
+                                const bool useTimeDuration, const uint16_t timeDuration,
+                                uint32_t* errorCode) {
+    if (deviceInstance != g_deviceInstance) {
+        *errorCode = ERROR_CODE_OPTIONAL_FUNCTIONALITY_NOT_SUPPORTED;
+        return false;
+    }
+    if (!PasswordAccepted(password, passwordLength)) {
+        printf("DeviceCommunicationControl: REJECTED (password failure)\n");
+        *errorCode = ERROR_CODE_PASSWORD_FAILURE;
+        return false;
+    }
+    const char* action = (enableDisable == DCC_ENABLE) ? "enable (resume communication)" :
+                         (enableDisable == DCC_DISABLE) ? "disable (1) - DEPRECATED, the stack will reject this" :
+                         (enableDisable == DCC_DISABLE_INITIATION) ? "disable-initiation (keep responding)" : "unknown";
+    if (useTimeDuration) {
+        printf("DeviceCommunicationControl: %s for %u minute(s)\n", action, timeDuration);
+    } else {
+        printf("DeviceCommunicationControl: %s (indefinitely)\n", action);
+    }
+    return true;
+}
+
+// -----------------------------------------------------------------------------
+// 6. main(): load the stack, create the device and its objects, then run it
 // -----------------------------------------------------------------------------
 int main(int argc, char** argv) {
     // Show printf output immediately, even when stdout is piped to a file.
@@ -1300,8 +1331,8 @@ int main(int argc, char** argv) {
     // --- Command line + version --------------------------------------------
     // --help / --version print and exit, so handle them before we bind a socket
     // or touch the stack.
-    // The help lists only the options this example reads: no --dcc-password (B-ACDC
-    // does not execute DeviceCommunicationControl), and --deviceName (read below).
+    // The help lists only the options this example reads: --deviceName (read
+    // below), and no --dcc-password (the password is the DCC_PASSWORD constant).
     if (CASExampleHelper::HandleHelpAndVersionArgs(argc, argv, APP_NAME, APP_VERSION,
                                                    false,   // no --dcc-password
                                                    true)) { // --deviceName
@@ -1332,7 +1363,8 @@ int main(int argc, char** argv) {
     CASExampleHelper::SetNetworkPortInstance(NETWORK_PORT_INSTANCE);
     // The transport + time callbacks are shared boilerplate.
     CASExampleHelper::RegisterCommonCallbacks();
-    // The property callbacks are specific to this example.
+    // The property callbacks are specific to this example (sections 3 and 4).
+    // https://bacnetstack.com/documentation/api-reference/property-callbacks/
     BACnetStack_RegisterCallbackGetPropertyReal(GetPropertyReal);
     BACnetStack_RegisterCallbackGetPropertyEnumerated(GetPropertyEnumerated);
     BACnetStack_RegisterCallbackGetPropertyUnsignedInteger(GetPropertyUnsignedInteger);
@@ -1348,6 +1380,7 @@ int main(int argc, char** argv) {
     BACnetStack_RegisterCallbackSetPropertyNull(SetPropertyNull);
     BACnetStack_RegisterCallbackSetPropertyBool(SetPropertyBool);
     BACnetStack_RegisterCallbackSetPropertyUnsignedInteger(SetPropertyUnsignedInteger);
+    BACnetStack_RegisterCallbackDeviceCommunicationControl(DeviceCommunicationControl); // DM-DCC-B (section 5)
 
     // --- Create the device --------------------------------------------------
     if (!BACnetStack_AddDevice(g_deviceInstance)) {
@@ -1355,15 +1388,15 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // Enable the two services a B-ACDC must execute: ReadProperty (DS-RP-B) and
-    // WriteProperty (DS-WP-B). We set them explicitly to make the profile
-    // requirements obvious. Who-Is/I-Am (DM-DDB-B) and Who-Has/I-Have (DM-DOB-B)
-    // are answered by the stack automatically and need no service flag.
+    // Enable the services a B-ACDC must execute: ReadProperty (DS-RP-B),
+    // WriteProperty (DS-WP-B) and DeviceCommunicationControl (DM-DCC-B). We set
+    // them explicitly to make the profile requirements obvious. Who-Is/I-Am
+    // (DM-DDB-B) and Who-Has/I-Have (DM-DOB-B) follow below.
     //
-    // We deliberately do NOT enable ReadPropertyMultiple, SubscribeCOV,
-    // DeviceCommunicationControl, or any alarm/event service: a door controller
-    // does not require them, so a faithful B-ACDC example leaves them off. (A
-    // door controller that reports access EVENTS is a B-ACC/B-AACC instead.)
+    // We deliberately do NOT enable ReadPropertyMultiple, SubscribeCOV, or any
+    // alarm/event service: a door controller does not require them, so a
+    // faithful B-ACDC example leaves them off. (A door controller that reports
+    // access EVENTS is a B-ACC/B-AACC instead.)
     if (!BACnetStack_SetServiceEnabled(g_deviceInstance, SERVICE_READ_PROPERTY, true)) {
         printf("Error: Failed to enable the ReadProperty service.\n");
         return 1;
@@ -1372,12 +1405,16 @@ int main(int argc, char** argv) {
         printf("Error: Failed to enable the WriteProperty service.\n");
         return 1;
     }
+    if (!BACnetStack_SetServiceEnabled(g_deviceInstance, SERVICE_DEVICE_COMMUNICATION_CONTROL, true)) {
+        printf("Error: Failed to enable the DeviceCommunicationControl service.\n");
+        return 1;
+    }
 
     // Discovery: Who-Is/I-Am (DM-DDB-B) and Who-Has/I-Have (DM-DOB-B).
     //
     // These need enabling even though the device already ANSWERS them. The
-    // stack's service defaults are whoIs + whoHas + readProperty only
-    // (BACnetDBDevice.cpp) - iAm and iHave are left FALSE. Who-Is is answered and
+    // stack's service defaults are whoIs + whoHas + readProperty only - iAm and
+    // iHave are left FALSE. Who-Is is answered and
     // the start-up I-Am is sent regardless, because neither is gated on the bit;
     // but Protocol_Services_Supported is emitted verbatim from that bitstring, so
     // without these calls the device DOES I-Am and I-Have while telling every
@@ -1407,6 +1444,8 @@ int main(int argc, char** argv) {
     }
 
     // --- Add the Access Door (the B-ACDC addition) --------------------------
+    // https://bacnetstack.com/documentation/objects/
+    // https://bacnetstack.com/documentation/api-reference/objects/
     // This one object is why the profile exists. It is added with the plain
     // AddObject - the stack has no special Add*Object helper for it.
     if (!BACnetStack_AddObject(g_deviceInstance, OBJECT_TYPE_ACCESS_DOOR, ACCESS_DOOR_INSTANCE)) {
@@ -1415,16 +1454,13 @@ int main(int argc, char** argv) {
     }
 
     // --- Add the Network Port object ----------------------------------------
+    // https://bacnetstack.com/documentation/data-links/bacnet-ip/network-port/
     // Every BACnet device (Protocol_Revision 17+) must have at least one Network
     // Port object describing the port it talks on. This one is the BACnet/IP
     // application port; it is the lowest layer, so its reference port is "none".
     // networkNumber 0 with quality "unknown" describes a local port that has not
     // learned its network number - the right answer for a device that is not a
     // router and has not been told one.
-    // (There used to be two functions here - AddNetworkPortObject without a
-    // network number and AddNetworkPortObjectWithNetworkNumber with one. They
-    // are now the single AddNetworkPortObject below, which always takes the
-    // network number and its quality.)
     if (!BACnetStack_AddNetworkPortObject(
             g_deviceInstance, NETWORK_PORT_INSTANCE,
             NETWORK_PORT_NETWORK_TYPE_IPV4,
@@ -1496,6 +1532,7 @@ int main(int argc, char** argv) {
     }
 
     // --- Make the Access Door commandable -----------------------------------
+    // https://bacnetstack.com/documentation/api-reference/objects/
     // A commandable object's Present_Value is resolved from a 16-slot
     // Priority_Array plus a Relinquish_Default. For the stack to treat the object
     // that way - and to accept WriteProperty into it - Present_Value must be
@@ -1503,7 +1540,7 @@ int main(int argc, char** argv) {
     // all required properties of an Access Door, so the stack already *enabled*
     // them on AddObject; marking Present_Value writable is what flips the object
     // into commandable mode. We enable the other two explicitly anyway, for
-    // clarity - this is the same three-call pattern the B-SA example uses.)
+    // clarity - the same three calls make any object type commandable.)
     if (!BACnetStack_SetPropertyEnabled(g_deviceInstance, OBJECT_TYPE_ACCESS_DOOR,
                                         ACCESS_DOOR_INSTANCE, PROPERTY_IDENTIFIER_PRIORITY_ARRAY, true) ||
         !BACnetStack_SetPropertyEnabled(g_deviceInstance, OBJECT_TYPE_ACCESS_DOOR,
@@ -1529,10 +1566,11 @@ int main(int argc, char** argv) {
     // --- Run the stack ------------------------------------------------------
     // BACnetStack_Tick() processes incoming messages and timers. Call it
     // continuously, and poll the keyboard for interactive commands.
+    // https://bacnetstack.com/documentation/using-the-stack/lifecycle/
     bool running = true;
     while (running) {
         BACnetStack_Tick();
-        // The door: pulse expiry, the relay, the contact, the alarms (section 1b).
+        // The door: pulse expiry, the relay, the contact, the alarms (section 2).
         DoorTick();
 
         switch (CASExampleHelper::PollKey()) {

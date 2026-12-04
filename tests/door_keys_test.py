@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: CC0-1.0
 # Public-domain example code (CC0) - see ../LICENSE.
-"""B-ACDC Wire Test: the door Simulation's own keys, observed over BACnet (Linux/macOS).
+"""B-ACDC Wire Test: the door simulation's own keys, observed over BACnet (Linux/macOS).
 
     python3 tests/door_keys_test.py [--exe build/BACnetExampleBACDC] [--port 47831]
 

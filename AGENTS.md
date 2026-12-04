@@ -25,10 +25,10 @@ This repository is self-contained:
   objects-and-properties section is GENERATED from `docs/objects.json`; do not
   hand-edit between the `OBJECTS-PROPERTIES` markers.
 - `tests/` - the Wire Tests (Python 3, standard library only); `wiretest/` - the
-  series' shared Wiretest Harness, vendored like `common/` (never edit it here
+  series' shared Python test harness, vendored like `common/` (never edit it here
   alone: bump `WIRETEST_VERSION`, add a `wiretest/CHANGELOG.md` entry, re-copy).
 - `TODO.md` - defects outside this example that the Wire Tests report as
-  `[KNOWN GAP]`.
+  `[KNOWN GAP]`, and what the example leaves out on purpose.
 - `docs/objects.json` - the input to that generator. Update it in the same change
   as any `main.cpp` change that adds an object or a `GetProperty*` branch.
 - `submodules/cas-bacnet-stack/` - the **CAS BACnet Stack** as a git submodule
@@ -65,27 +65,29 @@ commands above.
 ```
 
 Interactive keys while running: `h` help, `q` quit, up/down nudge Analog Input 1,
-and the door Simulation's `o` (open / shut the door), `f` (force it open),
-`p` (badge: pulseUnlock at priority 8).
+and the door simulation's `o` (open / shut the door), `f` (force it open),
+`p` (badge: pulseUnlock at priority 8). The DeviceCommunicationControl password
+is the `DCC_PASSWORD` constant in `main.cpp` (`olive`); `tests/dcc_test.py`
+relies on it.
 
 ## Conventions
 
 - Device is named "Chipkin Example B-ACDC"; objects use the series' colour names (the Access
   Door is "Cobalt"); vendor id 389.
 - Implement **only** the services and objects the B-ACDC profile requires -
-  DS-RP-B, DS-WP-B, DS-ACAD-B, DM-DDB-B, DM-DOB-B - but expose **every required
+  DS-RP-B, DS-WP-B, DS-ACAD-B, DM-DDB-B, DM-DOB-B, DM-DCC-B - but expose **every required
   property** of each object for Protocol_Revision 30. In particular an Access Door
   requires `Door_Pulse_Time`, `Door_Extended_Pulse_Time`, and
   `Door_Open_Too_Long_Time`; all three are served.
 - Do **not** add alarms/events (Notification Class, event reporting), COV,
-  scheduling, trending, or DeviceCommunicationControl. `Door_Alarm_State` is a
+  scheduling, or trending. `Door_Alarm_State` is a
   property the door serves, not event reporting. A door controller that reports
   access *events* is a B-ACC / B-AACC - a different profile with its own example.
-- The **Profile Function** is the door: a pulse re-locks itself at its own
+- **What a B-ACDC is for** is the door: a pulse re-locks itself at its own
   priority after its time (12.26.16/.17), and the door reports forced-open and
-  open-too-long. It lives in section 1b of `main.cpp` and `DoorTick()`. The lock
-  relay and door contact are **Simulation** (README says so); keep that label
-  if you touch them.
+  open-too-long. It lives in section 2 of `main.cpp` and `DoorTick()`. The lock
+  relay and door contact are **simulated** (not BACnet code; the README says
+  so); keep that label if you touch them.
 - The Access Door is **commandable**: never serve `Present_Value` yourself. Serve
   the `Priority_Array` slots (typed getter for the value, Bool getter for
   "is this slot null?") plus `Relinquish_Default`, and let the stack resolve it.
@@ -118,13 +120,24 @@ it in the table at the end of `tests/README.md`. Then, by hand:
    `Secured_Status` = unsecured. Write NULL at priority 8 to relinquish and
    confirm the door falls back to `Relinquish_Default` = lock.
 5. Write an out-of-range value (e.g. 9) and confirm it is refused with Error
-   PROPERTY / VALUE_OUT_OF_RANGE (a Reject before Stack Pin 6.x 69b6249f, stack
-   #3642).
-6. Confirm services that are not enabled (e.g. ReadPropertyMultiple,
-   DeviceCommunicationControl) are rejected.
+   PROPERTY / VALUE_OUT_OF_RANGE.
+6. Confirm services that are not enabled (e.g. ReadPropertyMultiple) are
+   rejected, and that DeviceCommunicationControl with a wrong password is
+   refused SECURITY / password-failure.
 7. If you changed the objects or their properties, regenerate `docs/PICS.md`
    (`python tools/gen-objects-properties.py BACnetProfileExample-B-ACDC-CPP` from
    the series root) and confirm no row comes out flagged with ⚠.
+
+## Where the code came from
+
+Copy-source bookkeeping, kept here rather than in the customer-facing files:
+`main.cpp` started from B-SS-CPP (the three sensor objects and the Network
+Port). The `Commandable` struct and the three calls that make an object
+commandable are B-SA-CPP's, unchanged. The DeviceCommunicationControl section
+and `PasswordAccepted()` are B-ACCR-CPP's (from B-AAC-CPP), with the password
+as a constant rather than a `--dcc-password` option. `tests/discovery_test.py`
+was copied from B-SS-CPP; `tests/dcc_test.py` follows B-ACCR-CPP's, without the
+COV part: this door controller initiates nothing after its start-up I-Am.
 
 ## Releasing
 

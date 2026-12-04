@@ -19,7 +19,8 @@ four times over:
     3. invalid names (empty, 256 bytes) -> a warning, and the default name; a
        255-byte name is accepted whole
     4. --help lists --port, --deviceID, --deviceName and --xml, and not --dcc-password
-       (B-ACDC does not execute DeviceCommunicationControl); --xml prints each frame as XML
+       (the DeviceCommunicationControl password is a constant in main.cpp); --xml prints
+       each frame as XML
 
 Exit code 0 = every check passed.
 """
@@ -143,7 +144,7 @@ def main():
                                stderr=subprocess.STDOUT, text=True, timeout=20).stdout
         for option in ("--port", "--deviceID", "--deviceName", "--xml"):
             record(f"--help lists {option}", option in shown, "not listed")
-        record("--help does not list --dcc-password (B-ACDC does not execute DeviceCommunicationControl)",
+        record("--help does not list --dcc-password (the DCC password is a constant in main.cpp)",
                "--dcc-password" not in shown, "listed")
         door = wiretest.start(args.exe, ["--port", args.port, "--xml"], "door")
         try:

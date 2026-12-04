@@ -11,7 +11,7 @@ value of PULSE_UNLOCK, after which time the Present_Value shall be automatically
 relinquished at the priority that established the PULSE_UNLOCK command." 12.26.17
 says the same of EXTENDED_PULSE_UNLOCK and Door_Extended_Pulse_Time.
 
-A Python client (the Peer) writes the pulse at priority 8, reads the door at once
+A Python client writes the pulse at priority 8, reads the door at once
 (unlocked, the command in Priority_Array[8], Current_Command_Priority 8, the lock
 relay open) and again after the pulse time (Priority_Array[8] NULL, Present_Value
 LOCK, the relay locked, the door secured).

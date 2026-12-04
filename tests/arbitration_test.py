@@ -9,7 +9,7 @@ ANSI/ASHRAE 135-2024 12.26.4: "If a value of PULSE_UNLOCK is written at a given
 priority and the Present_Value is currently being commanded, at any value, at a
 higher priority then the lower priority value will be relinquished immediately."
 
-The Python client (the Peer) stands in for two masters - a fire-alarm interface at
+The Python client stands in for two masters - a fire-alarm interface at
 priority 5 and an access panel at priority 8 - and for a careless client that
 writes a value the door does not have.
 
@@ -20,8 +20,7 @@ writes a value the door does not have.
     and when it is relinquished the door goes back to the priority-10 UNLOCK, not to
     LOCK - each pulse is relinquished at its own priority only.
   - Present_Value 4 (no such BACnetDoorValue) is refused with Error PROPERTY /
-    VALUE_OUT_OF_RANGE (cl. 15.9.1.3.1) and changes nothing. (Before Stack Pin 6.x
-    69b6249f the stack answered Reject (OTHER) while decoding, stack #3642.)
+    VALUE_OUT_OF_RANGE (cl. 15.9.1.3.1) and changes nothing.
   - Door_Status, which only an Out_Of_Service door accepts, is refused,
     write-access-denied, while the door is in service.
 """

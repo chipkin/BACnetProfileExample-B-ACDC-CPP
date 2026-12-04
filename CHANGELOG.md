@@ -10,6 +10,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
+- **README** in the series' section order, with a "What is the B-ACDC profile?"
+  section, a "Wire Tests" section listing every script, links to bacnetstack.com
+  (the B-ACDC profile, each BIBB, object types, building, presets,
+  troubleshooting, DeviceCommunicationControl, the references) and the
+  regenerated profile table. The Build section names the
+  `STACK_OPTION_PROFILE_B_ACDC` preset and what it leaves out.
+- **main.cpp** sections numbered 1..6 by what they do (no section 0: the
+  Access Door constants are part of section 1); the property-callback, Access
+  Door, Network Port and run-loop comments link the matching bacnetstack.com
+  pages; a static_assert keeps the Description within 255 octets.
+- **TODO, TUTORIAL, PICS, objects.json, tests, AGENTS:** plain words ("what a
+  B-ACDC is for", "when it fails", "simulation", "client"), no private stack
+  links, internal tool runs, history notes or internal stack file names;
+  copy-source notes moved to AGENTS.md.
+
+### Fixed
+
+- **DM-DCC-B, which B-ACDC requires, is implemented** (#13): the
+  DeviceCommunicationControl service is enabled, its callback checks the
+  password (`PasswordAccepted()`, against the `DCC_PASSWORD` constant, `olive`)
+  and a wrong or missing password is refused SECURITY / password-failure. The
+  README, PICS and main.cpp header list it, and `tests/dcc_test.py` checks it.
+- The dead Network Port `APDU_Length` branch in `GetPropertyUnsignedInteger`
+  is removed: the stack answers it.
+- The Get-callback comment no longer says a declined `Object_Name` reads
+  "undefined" (it reads `Object <type>,<instance>`).
 
 ## [1.3.1] - 2026-11-02
 
