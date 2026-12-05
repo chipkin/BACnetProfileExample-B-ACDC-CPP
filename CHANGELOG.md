@@ -24,6 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   B-ACDC is for", "when it fails", "simulation", "client"), no private stack
   links, internal tool runs, history notes or internal stack file names;
   copy-source notes moved to AGENTS.md.
+- **The DeviceCommunicationControl password is now `--dcc-password <string>`**
+  (default `""`, no password required), as in the rest of the series; the
+  `DCC_PASSWORD` constant and `PasswordAccepted()` are gone, replaced by
+  `common/`'s `ParseDccPasswordArg()` and `PasswordMatches()`. `--help` lists
+  it, and a start-up line says when a password is set (never what it is).
+  `tests/dcc_test.py` starts the example with `--dcc-password olive` and checks
+  that line; `configuration_test.py` checks `--help` lists the option.
+- README and AGENTS.md name the `common/` helper version 3.7.0.
+- `tests/discovery_test.py` describes the three Network Port reads instead of
+  citing B-SS-CPP issue numbers.
 
 ### Fixed
 

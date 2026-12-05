@@ -22,7 +22,7 @@ everything BACnet does with them is real.
 
 > **Versions:** this document describes **example v1.3.1**, built and verified
 > against **CAS BACnet Stack 6.0.23** (`6.x` @ `1e7dffe2b`), at
-> **Protocol_Revision 30**, with the vendored `common/` helper at **v3.6.1**.
+> **Protocol_Revision 30**, with the vendored `common/` helper at **v3.7.0**.
 > Running the example prints all three - if what it prints disagrees with this
 > line, trust the program and check `CHANGELOG.md`.
 
@@ -140,9 +140,10 @@ the physical door" (12.26.9). The Wire Tests use exactly that.
 
 ### Communication control (DM-DCC-B)
 
-DeviceCommunicationControl is password-checked: `PasswordAccepted()` in
-`main.cpp` compares the request's password with the `DCC_PASSWORD` constant
-(`olive` in this example; change it before you ship). The stack runs the
+DeviceCommunicationControl is password-checked: the callback in `main.cpp`
+compares the request's password with the one set by `--dcc-password`
+(`CASExampleHelper::PasswordMatches()`; the default, `""`, requires none). The
+password crosses the wire in plaintext. The stack runs the
 enable/disable state machine and the optional re-enable timer. At
 Protocol_Revision 30 the stack refuses the deprecated plain `disable` with
 `service-request-denied`; use `disable-initiation`. This door controller
@@ -184,7 +185,7 @@ events, scheduling, and trending. A door controller that also reports access
 |---------|-------|
 | ReadProperty | Responds to property reads (DS-RP-B). |
 | WriteProperty | Accepts a door command into the Priority_Array, the door's three timing properties, and `Out_Of_Service` (DS-WP-B, DS-ACAD-B). While the door is out of service, also `Door_Status`, `Lock_Status` and `Door_Alarm_State`. |
-| DeviceCommunicationControl | `enable` and `disable-initiation`, with the `DCC_PASSWORD` password (DM-DCC-B). |
+| DeviceCommunicationControl | `enable` and `disable-initiation`, with the `--dcc-password` password (DM-DCC-B). |
 | Who-Is / I-Am | Answers Who-Is with I-Am, and broadcasts an I-Am on start-up (DM-DDB-B). |
 | Who-Has / I-Have | Answers Who-Has with I-Have (DM-DOB-B). |
 
@@ -299,7 +300,7 @@ Expected output:
 ```
 BACnet B-ACDC (Access Control Door Controller) Example - C++ v1.3.1
 CAS BACnet Stack version: 6.0.23.0
-Common helper (common/) version: 3.6.1
+Common helper (common/) version: 3.7.0
 FYI: Listening for BACnet/IP on UDP port 47808 (Network Port 1).
 TX 21 bytes to 192.168.3.255:47808 (broadcast) (Network Port 1) - Unconfirmed: I-Am
 FYI: Device 389011 ("Chipkin Example B-ACDC") ready. Vendor ID 389. Press 'h' for help.
@@ -346,12 +347,10 @@ firewall. To use a different port, pass `--port` (see below).
 | `--port <n>` | `47808` | UDP port to listen on (BACnet/IP). |
 | `--deviceID <n>` | `389011` | The device's BACnet instance number (BACnet requires this to be configurable). |
 | `--deviceName <text>` | `Chipkin Example B-ACDC` | The Device object's `Object_Name`, 1..255 bytes, no control characters. It must be unique across the BACnet internetwork, so give every unit its own (BACnet requires it to be configurable, like the instance). An invalid value prints a warning and keeps the default. |
+| `--dcc-password <string>` | none | Require this password on DeviceCommunicationControl. Prints a `FYI: ... requires a password` line at start-up (never the password). |
 | `--xml` | off | Print every received and sent BACnet message as an indented XML block instead of a one-line summary (very verbose; for protocol debugging). |
 | `--help`, `-h` | - | Show usage and exit. |
 | `--version` | - | Print the example, stack, and `common/` helper versions, then exit. |
-
-The DeviceCommunicationControl password is not an option: it is the
-`DCC_PASSWORD` constant in `main.cpp`.
 
 ### Interactive commands
 
@@ -398,7 +397,8 @@ Use a BACnet client such as the
 9. **The alarms** - press `o` with the door locked: `Door_Alarm_State` reads
    `forcedOpen`; `o` again to shut it. Or badge (`p`), open (`o`) and wait
    `Door_Open_Too_Long_Time` (30 s) past the re-lock: `doorOpenTooLong`.
-10. **DeviceCommunicationControl** - send `disable-initiation` with a wrong
+10. **DeviceCommunicationControl** - start the example with
+    `--dcc-password olive`. Send `disable-initiation` with a wrong
     password: Error SECURITY / `password-failure`. Send it with the password
     `olive`: SimpleACK; the device still answers reads, writes and Who-Is.
     Send `enable` with the password to resume.
@@ -415,12 +415,12 @@ outside, as a real controller would. Python 3 standard library only.
 | Script | What it proves |
 |---|---|
 | `discovery_test.py` | Who-Is, the Device's `Object_List`, then for every object its `Property_List` and a ReadProperty of every property it lists - every read comes back as a value. |
-| `configuration_test.py` | `--deviceID` and `--deviceName` set the Device's identity; `--help` lists the options the example reads, and `--xml` prints XML. |
+| `configuration_test.py` | `--deviceID` and `--deviceName` set the Device's identity; `--help` lists the options the example reads (`--dcc-password` among them), and `--xml` prints XML. |
 | `pulse_test.py` | **What a B-ACDC is for.** `pulseUnlock` and `extendedPulseUnlock` are relinquished at their own priority after their own times: `Priority_Array` slot NULL, `Present_Value` `lock`, relay locked. |
 | `arbitration_test.py` | Priority arbitration between a pulse and another command in both directions; a value that is not a BACnetDoorValue is refused. |
 | `door_alarm_test.py` | **When it fails.** Forced open and held open too long, driven over BACnet with `Out_Of_Service`. |
 | `door_keys_test.py` | The simulation's own keys (`o`, `f`, `p`), observed over BACnet (Linux/macOS; skipped on Windows). |
-| `dcc_test.py` | DeviceCommunicationControl with a wrong or missing password is refused SECURITY / `password-failure`; with the right one, `disable-initiation` and `enable` are accepted and the device keeps answering. |
+| `dcc_test.py` | Started with `--dcc-password olive`: DeviceCommunicationControl with a wrong or missing password is refused SECURITY / `password-failure`; with the right one, `disable-initiation` and `enable` are accepted and the device keeps answering. |
 
 Run them all:
 

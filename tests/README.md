@@ -87,10 +87,9 @@ door controller is started three ways, and its help is checked:
    gets an I-Have from Device 389911 with that name (DM-DOB-B).
 3. **Boundaries:** an empty name and a 256-byte name each print a warning and
    keep the default; a 255-byte name (the limit) reads back whole.
-4. **The command line:** `--help` lists `--port`, `--deviceID`, `--deviceName`
-   and `--xml`, and not `--dcc-password` (the DeviceCommunicationControl
-   password is the `DCC_PASSWORD` constant in `main.cpp`); with `--xml` the
-   console shows each frame as an XML block.
+4. **The command line:** `--help` lists `--port`, `--deviceID`, `--deviceName`,
+   `--dcc-password` and `--xml`; with `--xml` the console shows each frame as an
+   XML block.
 
 Against the binary from before `--deviceName` (2026-10-23, Windows) it fails 6
 of 12 checks (the configured name, the ready line, the Who-Has, both warnings,
@@ -153,11 +152,13 @@ the relay, `Door_Status` and `Door_Alarm_State` transitions.
 B-ACDC requires DM-DCC-B. 135-2024 cl. 16.1.2: a wrong or missing password is
 answered with an Error SECURITY / PASSWORD_FAILURE; with DISABLE_INITIATION the
 device stops initiating messages but keeps answering requests, Who-Is included
-(cl. 16.1.1.3.1). The password is `main.cpp`'s `DCC_PASSWORD` (`olive`). This
+(cl. 16.1.1.3.1). The test starts the example with `--dcc-password olive`. This
 door controller initiates nothing after its start-up I-Am (no COV, no event
 reporting), so there is no initiated message to watch stop; the test checks
 the password and that the device keeps answering:
 
+0. **The start-up line** says DeviceCommunicationControl requires a password,
+   and the console never prints the password.
 1. **When it fails:** DCC `disable-initiation` with a wrong password, and with
    none, is answered SECURITY / PASSWORD_FAILURE each time.
 2. **`disable-initiation` with the right password** is SimpleACKed. The door
@@ -223,3 +224,8 @@ with `door_keys_test.py` skipped. Linux was not re-run.
 
 Run 2026-12-04 against stack `6.x` @ `83e04a2d` (6.1.2), Windows (CMake SOURCE
 build): ALL WIRE TESTS PASSED, `dcc_test.py` 7/7, `door_keys_test.py` skipped.
+Re-run the same day after the password moved to `--dcc-password`: ALL WIRE
+TESTS PASSED, `dcc_test.py` 9/9 (the two new checks are the start-up line).
+An example that ignored `--dcc-password` would accept any password (the default
+is `""`), so the two "When it fails" checks catch it (reasoned, not run as a
+mutation).

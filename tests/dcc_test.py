@@ -5,8 +5,8 @@
 
     python3 tests/dcc_test.py [--exe build/BACnetExampleBACDC] [--port 47831]
 
-B-ACDC requires DM-DCC-B (135-2024 Annex L.7). The password is main.cpp's DCC_PASSWORD
-constant ("olive"). Cl. 16.1.2: "If the 'Password' parameter is invalid or absent when a
+B-ACDC requires DM-DCC-B (135-2024 Annex L.7). The test starts the example with
+--dcc-password olive (the default is "", no password required). Cl. 16.1.2: "If the 'Password' parameter is invalid or absent when a
 password is required ... an Error-PDU with 'Error Class' = SECURITY and 'Error Code' =
 PASSWORD_FAILURE shall be issued." With DISABLE_INITIATION the device stops initiating
 messages but keeps answering requests, including Who-Is (cl. 16.1.1.3.1).
@@ -16,6 +16,7 @@ event reporting), so there is no initiated message to watch stop. The test check
 client can see instead: the password check, and that the device keeps answering while
 initiation is disabled.
 
+    0. The start-up console says a password is required, and never prints it.
     1. When it fails: DCC DISABLE_INITIATION with a wrong password, and with none ->
        SECURITY / PASSWORD_FAILURE each time.
     2. DCC DISABLE_INITIATION with the right password -> SimpleACK. The door controller
@@ -33,7 +34,7 @@ import wiretest
 from wiretest import PROPERTY_PRESENT_VALUE, alarm, application_null, record, summary
 from discovery_test import who_is
 
-PASSWORD = "olive"                # main.cpp DCC_PASSWORD
+PASSWORD = "olive"                # passed to the example as --dcc-password
 SECURITY_PASSWORD_FAILURE = (alarm.ERROR_CLASS_SECURITY, alarm.ERROR_CODE_PASSWORD_FAILURE)
 
 
@@ -44,9 +45,17 @@ def dcc(door, enable_disable, password):
 
 def main():
     args = setup.parser(__doc__).parse_args()
-    example = setup.start_door(args)
+    example = wiretest.start(args.exe, ["--port", args.port, "--dcc-password", PASSWORD], "door")
     door = setup.client(args)
     try:
+        # --- 0. The start-up line -----------------------------------------------------------
+        console = example.output()
+        said = "requires a password (--dcc-password)" in console
+        record("--dcc-password: the console says DeviceCommunicationControl requires a password", said,
+               "" if said else "no FYI line")
+        hidden = PASSWORD not in console
+        record("--dcc-password: the console never prints the password", hidden, "" if hidden else "printed")
+
         # --- 1. When it fails: the wrong password ---------------------------------------------
         answer = dcc(door, alarm.DCC_DISABLE_INITIATION, "wrong")
         record("When it fails: DCC disable-initiation, wrong password -> SECURITY / PASSWORD_FAILURE",

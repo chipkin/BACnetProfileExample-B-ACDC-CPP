@@ -34,9 +34,9 @@ skipped by someone who only reads the code. The full checklist for a new device 
 on bacnetstack.com:
 [New-device checklist](https://bacnetstack.com/documentation/getting-started/new-device-checklist/).
 
-**Change the DeviceCommunicationControl password** - it is the `DCC_PASSWORD`
-constant in `main.cpp` (`olive` in this example). `""` means no password is
-required. The password crosses the wire in plaintext, so it guards against
+**Set the DeviceCommunicationControl password** - start the example with
+`--dcc-password <string>`. The default, `""`, means no password is required;
+in your product, set it from your own configuration. The password crosses the wire in plaintext, so it guards against
 accidents, not attackers. More:
 [DeviceCommunicationControl](https://bacnetstack.com/documentation/using-the-stack/device-communication-control/)
 on bacnetstack.com.
@@ -277,6 +277,6 @@ not in `accepted`, comes out as a ⚠ row - that is a defect, not a feature.
 | WriteProperty to `Access Door 1` `Present_Value` succeeds but the value doesn't change | You wrote at a priority *lower* than an already-commanded slot. Higher priority (lower number) wins - relinquish the higher-priority slot first, or write at a higher priority (lower number) than it. |
 | The door re-locks before `Door_Pulse_Time` seems to be up | A pulse written at a priority *below* one already commanding the door is relinquished immediately (clause 12.26.4) - the console says so. Write the pulse at a higher priority, or relinquish the other command. |
 | `Door_Alarm_State` reads `forcedOpen` when you open the door with `o` | Correct: the door was commanded `lock`. Badge first (`p`), then open it within `Door_Pulse_Time`. |
-| DeviceCommunicationControl is refused SECURITY / `password-failure` | The request's password does not match `DCC_PASSWORD` in `main.cpp` (`olive` in this example), or has none. |
+| DeviceCommunicationControl is refused SECURITY / `password-failure` | The request's password does not match the one given with `--dcc-password`, or has none. |
 | DeviceCommunicationControl `disable` is refused `service-request-denied` | Correct - the plain `disable` is deprecated at Protocol_Revision 20 and later. Use `disable-initiation`. |
 | Writing `Door_Status` gets `write-access-denied` | It is only writable while the Access Door's `Out_Of_Service` is TRUE (clause 12.26.9). Write `Out_Of_Service` = TRUE first. |

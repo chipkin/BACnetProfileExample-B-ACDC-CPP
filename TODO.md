@@ -13,8 +13,5 @@ No open entries at v1.3.1 (CAS BACnet Stack `6.x` @ `1e7dffe2b`).
   ReadPropertyMultiple.** A B-ACDC does not require them (ANSI/ASHRAE 135-2024
   Annex L.7). `Door_Alarm_State` is a property the door serves, not event
   reporting; a door controller that reports access events is a B-ACC / B-AACC.
-- **The DeviceCommunicationControl password is a compile-time constant**
-  (`DCC_PASSWORD` in `main.cpp`), not a command-line option. Change it, and
-  store it somewhere better, before you ship.
 - **The lock relay and door contact are simulated.** Replace them with your
   GPIO in `main.cpp` section 2 (TUTORIAL.md explains how).

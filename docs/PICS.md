@@ -79,8 +79,8 @@ always NORMAL (clause 12.26.7). Event reporting is optional for a B-ACDC.
 An unsolicited I-Am is broadcast to the local subnet at start-up, as well as in
 response to Who-Is.
 
-DeviceCommunicationControl requires the password in `DCC_PASSWORD` (`main.cpp`);
-a wrong or missing one is refused SECURITY / password-failure. `enable` and
+DeviceCommunicationControl requires the password given with `--dcc-password`
+(default `""`: none required); a wrong or missing one is refused SECURITY / password-failure. `enable` and
 `disable-initiation` are accepted; the deprecated `disable` is refused
 service-request-denied. The device initiates nothing after its start-up I-Am,
 so `disable-initiation` changes nothing a client sees: it keeps answering

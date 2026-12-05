@@ -60,15 +60,15 @@ commands above.
 ## Run
 
 ```bash
-./build/BACnetExampleBACDC [--port 47808] [--deviceID 389011] [--deviceName "Chipkin Example B-ACDC"]   # Linux/macOS
-.\build\Release\BACnetExampleBACDC.exe [--port 47808] [--deviceID 389011] [--deviceName "Chipkin Example B-ACDC"]   # Windows
+./build/BACnetExampleBACDC [--port 47808] [--deviceID 389011] [--deviceName "Chipkin Example B-ACDC"] [--dcc-password <string>] [--xml]   # Linux/macOS
+.\build\Release\BACnetExampleBACDC.exe [--port 47808] [--deviceID 389011] [--deviceName "Chipkin Example B-ACDC"] [--dcc-password <string>] [--xml]   # Windows
 ```
 
 Interactive keys while running: `h` help, `q` quit, up/down nudge Analog Input 1,
 and the door simulation's `o` (open / shut the door), `f` (force it open),
 `p` (badge: pulseUnlock at priority 8). The DeviceCommunicationControl password
-is the `DCC_PASSWORD` constant in `main.cpp` (`olive`); `tests/dcc_test.py`
-relies on it.
+is `--dcc-password` (default `""`, none required); `tests/dcc_test.py` starts the
+example with `--dcc-password olive`.
 
 ## Conventions
 
@@ -134,8 +134,7 @@ Copy-source bookkeeping, kept here rather than in the customer-facing files:
 `main.cpp` started from B-SS-CPP (the three sensor objects and the Network
 Port). The `Commandable` struct and the three calls that make an object
 commandable are B-SA-CPP's, unchanged. The DeviceCommunicationControl section
-and `PasswordAccepted()` are B-ACCR-CPP's (from B-AAC-CPP), with the password
-as a constant rather than a `--dcc-password` option. `tests/discovery_test.py`
+and `--dcc-password` are B-AAC-CPP's. `tests/discovery_test.py`
 was copied from B-SS-CPP; `tests/dcc_test.py` follows B-ACCR-CPP's, without the
 COV part: this door controller initiates nothing after its start-up I-Am.
 
