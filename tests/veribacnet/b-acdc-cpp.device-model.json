@@ -24,6 +24,11 @@
       "enabled": true,
       "id": "DM-DOB-B",
       "provenance": "user-entered"
+    },
+    {
+      "enabled": true,
+      "id": "DM-DCC-B",
+      "provenance": "user-entered"
     }
   ],
   "epicsHeader": {
@@ -41,7 +46,7 @@
     },
     "productDescription": {
       "provenance": "user-entered",
-      "value": "A minimal BACnet/IP access-control door controller built on the CAS BACnet Stack. It presents the three read-only sensor objects from the B-SS example plus one commandable Access Door object that a client locks, unlocks and pulse-unlocks with WriteProperty. A pulse is relinquished at its own priority after Door_Pulse_Time / Door_Extended_Pulse_Time, so the door re-locks itself; Door_Status, Lock_Status, Secured_Status and Door_Alarm_State (forcedOpen, doorOpenTooLong) report the door from a simulated lock relay and door contact. It answers ReadProperty for every required property of every object, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-ACDC profile."
+      "value": "A minimal BACnet/IP access-control door controller built on the CAS BACnet Stack. It presents the three read-only sensor objects from the B-SS example plus one commandable Access Door object that a client locks, unlocks and pulse-unlocks with WriteProperty. A pulse is relinquished at its own priority after Door_Pulse_Time / Door_Extended_Pulse_Time, so the door re-locks itself; Door_Status, Lock_Status, Secured_Status and Door_Alarm_State (forcedOpen, doorOpenTooLong) report the door from a simulated lock relay and door contact. It answers ReadProperty for every required property of every object, obeys a password-checked DeviceCommunicationControl, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-ACDC profile."
     },
     "productName": {
       "provenance": "user-entered",

@@ -19,7 +19,7 @@ see [README.md](../README.md).
 | **Product Name** | CAS BACnet Stack Example - B-ACDC |
 | **Product Model Number** | CAS BACnet Stack Example - B-ACDC |
 | **Application Software Version** | 1.3.1 (`APP_VERSION` in `main.cpp`) |
-| **Firmware Revision** | the linked CAS BACnet Stack version (6.0.23.0 at v1.3.1) |
+| **Firmware Revision** | 6.1.2.0 (the CAS BACnet Stack version) |
 | **BACnet Protocol Version** | 1 |
 | **BACnet Protocol Revision** | 30 |
 

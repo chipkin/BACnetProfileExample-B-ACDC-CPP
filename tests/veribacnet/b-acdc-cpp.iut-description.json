@@ -14,12 +14,14 @@
     "servicesExecuted": [
       "readProperty",
       "writeProperty",
+      "deviceCommunicationControl",
       "whoHas",
       "whoIs"
     ],
     "servicesSupported": [
       "readProperty",
       "writeProperty",
+      "deviceCommunicationControl",
       "iAm",
       "iHave",
       "whoHas",
@@ -33,14 +35,16 @@
       "DS-WP-B",
       "DS-ACAD-B",
       "DM-DDB-B",
-      "DM-DOB-B"
+      "DM-DOB-B",
+      "DM-DCC-B"
     ],
     "options": {
       "4.6::Contains commandable properties": "Access Door 1 Present_Value is commandable (16-slot Priority_Array, Relinquish_Default lock).",
       "4.6::Contains writable BOOLEAN properties": "Access Door 1 Out_Of_Service (BOOLEAN) is writable.",
       "4.6::Contains writable Enumerated properties": "Access Door 1 Present_Value (BACnetDoorValue) is writable; Door_Status / Lock_Status / Door_Alarm_State while Out_Of_Service.",
       "4.6::Contains writable Unsigned properties": "Access Door 1 Door_Pulse_Time, Door_Extended_Pulse_Time and Door_Open_Too_Long_Time (Unsigned) are writable.",
-      "4.6::Contains writable non-array properties": "Access Door 1 Present_Value, Door_Pulse_Time, Door_Extended_Pulse_Time, Door_Open_Too_Long_Time and Out_Of_Service are writable non-array properties (main.cpp writableDoorProperties[] + SetPropertyWritable PRESENT_VALUE)."
+      "4.6::Contains writable non-array properties": "Access Door 1 Present_Value, Door_Pulse_Time, Door_Extended_Pulse_Time, Door_Open_Too_Long_Time and Out_Of_Service are writable non-array properties (main.cpp writableDoorProperties[] + SetPropertyWritable PRESENT_VALUE).",
+      "8.14::Supports receiving a DeviceCommunicationControl service request with an indefinite duration": "main.cpp DeviceCommunicationControl() accepts a request without Time_Duration (useTimeDuration false: \"indefinitely\")."
     },
     "source": "operator"
   },
@@ -48,7 +52,7 @@
     "capturedAt": "2026-10-22T01:34:39.103Z",
     "readDeviceProperties": {
       "applicationSoftwareVersion": "1.3.1",
-      "firmwareRevision": "6.0.23.0",
+      "firmwareRevision": "6.1.2.0",
       "modelName": "CAS BACnet Stack Example - B-ACDC",
       "objectName": "Chipkin Example B-ACDC",
       "protocolRevision": 30,
@@ -68,7 +72,7 @@
   "identity": {
     "applicationSoftwareVersion": "1.3.1",
     "deviceInstance": 389011,
-    "firmwareRevision": "6.0.23.0",
+    "firmwareRevision": "6.1.2.0",
     "modelName": "CAS BACnet Stack Example - B-ACDC",
     "objectName": "Chipkin Example B-ACDC",
     "protocolRevision": 30,
