@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
+- Updated to CAS BACnet Stack 6.x `343774c8` (6.3.0, 2026-12-09). The PICS
+  Firmware Revision is now 6.3.0.0, and the VeriBACnet project (device snapshot,
+  EPICS and IUT description) is re-captured from the 6.3.0 build.
 - **README** in the series' section order, with a "What is the B-ACDC profile?"
   section, a "Wire Tests" section listing every script, links to bacnetstack.com
   (the B-ACDC profile, each BIBB, object types, building, presets,
