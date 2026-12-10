@@ -18,21 +18,21 @@ see [README.md](../README.md).
 | **Vendor Identifier** | 389 |
 | **Product Name** | CAS BACnet Stack Example - B-ACDC |
 | **Product Model Number** | CAS BACnet Stack Example - B-ACDC |
-| **Application Software Version** | 1.3.1 (`APP_VERSION` in `main.cpp`) |
-| **Firmware Revision** | the linked CAS BACnet Stack version (6.0.23.0 at this Stack Pin) |
+| **Application Software Version** | 1.4.0 (`APP_VERSION` in `main.cpp`) |
+| **Firmware Revision** | 6.3.0.0 (the CAS BACnet Stack version) |
 | **BACnet Protocol Version** | 1 |
 | **BACnet Protocol Revision** | 30 |
 
 **Product Description:** a minimal BACnet/IP access-control door controller
-built on the CAS BACnet Stack. It presents the three read-only sensor objects
-from the B-SS example plus one commandable Access Door object that a client
+built on the CAS BACnet Stack. It presents three read-only sensor objects
+and one commandable Access Door object that a client
 locks, unlocks and pulse-unlocks with WriteProperty. A pulse is relinquished at
 its own priority after Door_Pulse_Time / Door_Extended_Pulse_Time, so the door
 re-locks itself; Door_Status, Lock_Status, Secured_Status and Door_Alarm_State
 (forcedOpen, doorOpenTooLong) report the door from a simulated lock relay and
 door contact. It answers ReadProperty for every required property of every
-object, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a
-tutorial for implementers of the B-ACDC profile.
+object, obeys a password-checked DeviceCommunicationControl, and is
+discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-ACDC profile.
 
 ## 2. BACnet standardized device profile (Annex L)
 
@@ -51,11 +51,12 @@ superset of B-GENERAL's, a conformant B-ACDC device also satisfies
 | DS-ACAD-B | Data Sharing - Access Control Access Door - B |
 | DM-DDB-B | Device Management - Dynamic Device Binding - B |
 | DM-DOB-B | Device Management - Dynamic Object Binding - B |
+| DM-DCC-B | Device Management - DeviceCommunicationControl - B |
 
 No other BIBBs are supported. In particular this device does **not** support
 DS-RPM-B (ReadPropertyMultiple), DS-COV-B, any alarm and event (AE-*) BIBB,
-scheduling (SCHED-*), trending (T-*), or DM-DCC-B
-(DeviceCommunicationControl). A door controller that also reports access
+scheduling (SCHED-*), trending (T-*), or DM-RD-B
+(ReinitializeDevice). A door controller that also reports access
 *events* is a **B-ACC** / **B-AACC** - a different profile.
 
 The Access Door's `Door_Alarm_State` is served, but no event notification is
@@ -69,6 +70,7 @@ always NORMAL (clause 12.26.7). Event reporting is optional for a B-ACDC.
 |---|:---:|:---:|
 | ReadProperty | no | **yes** |
 | WriteProperty | no | **yes** |
+| DeviceCommunicationControl | no | **yes** |
 | Who-Is | no | **yes** |
 | I-Am | **yes** | - |
 | Who-Has | no | **yes** |
@@ -76,6 +78,13 @@ always NORMAL (clause 12.26.7). Event reporting is optional for a B-ACDC.
 
 An unsolicited I-Am is broadcast to the local subnet at start-up, as well as in
 response to Who-Is.
+
+DeviceCommunicationControl requires the password given with `--dcc-password`
+(default `""`: none required); a wrong or missing one is refused SECURITY / password-failure. `enable` and
+`disable-initiation` are accepted; the deprecated `disable` is refused
+service-request-denied. The device initiates nothing after its start-up I-Am,
+so `disable-initiation` changes nothing a client sees: it keeps answering
+requests, and an I-Am in response to Who-Is is still sent (cl. 16.1.1.3.1).
 
 Any other confirmed service - including ReadPropertyMultiple - is rejected.
 That rejection is part of the profile boundary, not a limitation to work
@@ -91,9 +100,7 @@ Segmentation is **supported in both directions**
 properties are required if, and shall be present only if, segmentation of any
 kind is supported" - they are not rows in section 11 because its generator lists
 only unconditionally required properties. `Max_APDU_Length_Accepted` is 1476
-octets, the BACnet/IP maximum. (Up to and including the example's v1.2.0
-documentation this section said `no-segmentation`; the device has answered
-`segmented-both` since the stack compiled segmentation in.)
+octets, the BACnet/IP maximum.
 
 ## 6. Standard object types supported
 
@@ -103,8 +110,7 @@ Writable properties, all on Access Door 1: `Present_Value` (commandable),
 Table 12-30 footnote 1) - `Door_Status`, `Lock_Status` and `Door_Alarm_State`;
 written while in service they are refused with `write-access-denied`. A
 `Present_Value` that is not a BACnetDoorValue is refused with the
-`value-out-of-range` Error of clause 15.9.1.3.1 (before Stack Pin `6.x` @
-`1e7dffe2b` the stack answered a Reject, reason OTHER - stack #3642). No object is dynamically
+`value-out-of-range` Error of clause 15.9.1.3.1. No object is dynamically
 creatable or deletable.
 
 | Object type | Instance | Object_Name | Optional properties supported |
@@ -225,7 +231,7 @@ Every object this example creates, and every REQUIRED property of each (per ANSI
 | State_Text *(optional, enabled)* | BACnetARRAY[N] of CharacterString | app | no |
 | Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
 
-### Access Door 1 "Cobalt" - the B-ACDC-defining object; commandable - Present_Value and Priority_Array are stack-computed from the 16-slot priority array this example serves; Relinquish_Default = lock(0). pulseUnlock / extendedPulseUnlock are relinquished at their own priority after Door_Pulse_Time / Door_Extended_Pulse_Time (12.26.16/.17). Door_Status, Lock_Status, Secured_Status and Door_Alarm_State are optional, served from the door Simulation (a lock relay that follows Present_Value and a door contact); Door_Alarm_State reads forcedOpen or doorOpenTooLong (12.26.19/.20). The three timing properties are writable. Out_Of_Service is writable; while it is TRUE, Door_Status, Lock_Status and Door_Alarm_State accept writes (12.26.9, Table 12-30 footnote 1) and are refused with write-access-denied otherwise
+### Access Door 1 "Cobalt" - the B-ACDC-defining object; commandable - Present_Value and Priority_Array are stack-computed from the 16-slot priority array this example serves; Relinquish_Default = lock(0). pulseUnlock / extendedPulseUnlock are relinquished at their own priority after Door_Pulse_Time / Door_Extended_Pulse_Time (12.26.16/.17). Door_Status, Lock_Status, Secured_Status and Door_Alarm_State are optional, served from the door simulation (a lock relay that follows Present_Value and a door contact); Door_Alarm_State reads forcedOpen or doorOpenTooLong (12.26.19/.20). The three timing properties are writable. Out_Of_Service is writable; while it is TRUE, Door_Status, Lock_Status and Door_Alarm_State accept writes (12.26.9, Table 12-30 footnote 1) and are refused with write-access-denied otherwise
 
 | Property | Datatype | Served by | Writable |
 |---|---|---|:---:|

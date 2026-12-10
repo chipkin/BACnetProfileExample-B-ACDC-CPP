@@ -1,7 +1,7 @@
 # B-ACDC Wire Tests
 
 Tests that drive the running door controller over BACnet/IP from outside it and
-fail when its Profile Function - locking, unlocking and **re-locking** a door -
+fail when what a B-ACDC is for - locking, unlocking and **re-locking** a door -
 is removed. They put hand-built frames on the wire and check what comes back.
 They are written against the series' shared harness in
 [`../wiretest/`](../wiretest/README.md) (vendored, like `common/`); everything
@@ -16,7 +16,7 @@ Build the example (README "Build"), then from the repository root:
 python3 tests/run_wire_tests.py --exe build/BACnetExampleBACDC
 ```
 
-It runs the six scripts below one after another and ends with
+It runs the seven scripts below one after another and ends with
 `ALL WIRE TESTS PASSED` (exit 0) or the scripts that failed. Each script also
 runs on its own with the same `--exe` / `--port` options (`--port`, default
 47831, is the door controller's UDP port). The whole run takes about half a
@@ -36,12 +36,12 @@ prints `[GAP CLOSED]`, that defect is fixed: make it a counted check.
 ## The setup
 
 ```
-test client (127.0.0.1, ephemeral UDP port)  - the Peer
+test client (127.0.0.1, ephemeral UDP port)  - the client
     |  BACnet/IP, unicast
 BACnetExampleBACDC  UDP --port               - Access Door 1 "Cobalt"
 ```
 
-The Peer is a Python BACnet client (`wiretest.Client`), never another example's
+The client is a Python BACnet client (`wiretest.Client`), never another example's
 binary. It plays whatever commands the door on a site - an access panel, a
 fire-alarm interface, a commissioning tool - and only ever talks to the door
 over the wire. To make the door open and shut without anyone at the console, it
@@ -51,8 +51,8 @@ changes had occurred to the physical door" (ANSI/ASHRAE 135-2024 12.26.9 (d)).
 
 ## `discovery_test.py` - every listed property reads as a value
 
-The series' discovery test, copied from B-SS-CPP; only the device instance,
-executable name, port and the expected objects differ.
+The same discovery test every example in the series has; only the device
+instance, executable name, port and the expected objects differ.
 
 1. **Who-Is** (for 389011, unicast) -> the device's I-Am. Who-Is is
    unconfirmed, so if no I-Am comes back in 3 s it is sent once more, with a
@@ -67,10 +67,7 @@ executable name, port and the expected objects differ.
    and fails the check. 135-2024 cl. 12.1.1.4.1: Property_List holds "one
    property identifier for each property that exists within the object".
 4. Network Port 1's **`IP_DNS_Server` (406)**, **`FD_BBMD_Address` (418)** and
-   **`FD_Subscription_Lifetime` (419)** are each listed and read as a value -
-   the three reads Chipkin BACnet Explorer found failing at stack 6.0.21
-   (reported against B-SS-CPP as #20, #21, #22; this example sets up its Network
-   Port the same way).
+   **`FD_Subscription_Lifetime` (419)** are each listed and read as a value.
 5. Device **`Database_Revision`** reads 6: the stack adds one per object added at
    start-up (cl. 12.11), and nothing changes the object database afterwards.
 
@@ -90,9 +87,8 @@ door controller is started three ways, and its help is checked:
    gets an I-Have from Device 389911 with that name (DM-DOB-B).
 3. **Boundaries:** an empty name and a 256-byte name each print a warning and
    keep the default; a 255-byte name (the limit) reads back whole.
-4. **The command line:** `--help` lists `--port`, `--deviceID`, `--deviceName`
-   and `--xml`, and not `--dcc-password` (this door controller does not execute
-   DeviceCommunicationControl); with `--xml` the console shows each frame as an
+4. **The command line:** `--help` lists `--port`, `--deviceID`, `--deviceName`,
+   `--dcc-password` and `--xml`; with `--xml` the console shows each frame as an
    XML block.
 
 Against the binary from before `--deviceName` (2026-10-23, Windows) it fails 6
@@ -124,13 +120,11 @@ the 255-byte name); against the binary before `--xml` and the help fix, 2 of 18
   on the priority-10 UNLOCK (relay still open) - not on lock. Relinquish 10:
   lock, relay locked.
 - `Present_Value` = 4 is refused with Error PROPERTY / VALUE_OUT_OF_RANGE
-  (cl. 15.9.1.3.1) and stores nothing. Before Stack Pin `6.x` @ `69b6249f` the
-  stack's decoder answered a Reject (reason OTHER), a KNOWN GAP (stack #3642);
-  the check is counted since.
+  (cl. 15.9.1.3.1) and stores nothing.
 - `Door_Status` written while the door is in service: Error PROPERTY /
   WRITE_ACCESS_DENIED.
 
-## `door_alarm_test.py` - Failure Modes: forced open, held open (12.26.19 / 12.26.20)
+## `door_alarm_test.py` - when it fails: forced open, held open (12.26.19 / 12.26.20)
 
 - `Out_Of_Service` = TRUE is accepted and `Status_Flags` shows OUT_OF_SERVICE.
 - **Forced open:** `Door_Status` = opened while `Present_Value` is lock ->
@@ -143,7 +137,7 @@ the 255-byte name); against the binary before `--xml` and the help fix, 2 of 18
 - `Out_Of_Service` = FALSE: writing `Door_Status` is refused again, and it reads
   the (shut) contact.
 
-## `door_keys_test.py` - the Simulation's keys (Linux/macOS)
+## `door_keys_test.py` - the simulation's keys (Linux/macOS)
 
 The same scenario driven by the console keys that stand in for the hardware,
 observed over BACnet: `p` (badge) puts pulseUnlock in `Priority_Array[8]` and
@@ -152,6 +146,25 @@ expires (`Priority_Array[8]` NULL, lock, relay locked) and the door is still
 open past `Door_Open_Too_Long_Time` -> doorOpenTooLong; `o` shuts it -> normal;
 `f` forces it while locked -> forcedOpen; `o` -> normal. The console printed
 the relay, `Door_Status` and `Door_Alarm_State` transitions.
+
+## `dcc_test.py` - DeviceCommunicationControl, with a password
+
+B-ACDC requires DM-DCC-B. 135-2024 cl. 16.1.2: a wrong or missing password is
+answered with an Error SECURITY / PASSWORD_FAILURE; with DISABLE_INITIATION the
+device stops initiating messages but keeps answering requests, Who-Is included
+(cl. 16.1.1.3.1). The test starts the example with `--dcc-password olive`. This
+door controller initiates nothing after its start-up I-Am (no COV, no event
+reporting), so there is no initiated message to watch stop; the test checks
+the password and that the device keeps answering:
+
+0. **The start-up line** says DeviceCommunicationControl requires a password,
+   and the console never prints the password.
+1. **When it fails:** DCC `disable-initiation` with a wrong password, and with
+   none, is answered SECURITY / PASSWORD_FAILURE each time.
+2. **`disable-initiation` with the right password** is SimpleACKed. The door
+   still answers: UNLOCK at priority 8 is SimpleACKed and reads back, and a
+   Who-Is gets an I-Am.
+3. **`enable` with the right password** is SimpleACKed.
 
 ## Each check fails without its feature
 
@@ -181,11 +194,10 @@ removed, rebuilt, and the scripts that must catch it:
 | `p` key does nothing (Linux) | `door_keys_test.py` | 5/9 |
 | `o` key does nothing (Linux) | `door_keys_test.py` | 5/9 |
 | `f` key does nothing (Linux) | `door_keys_test.py` | 7/9 - no forcedOpen |
+| DeviceCommunicationControl not enabled (v1.3.1, run 2026-12-04, Windows) | `dcc_test.py` | 3/7 - every DCC request is Rejected `unrecognized-service` |
 
-The out-of-range check (`Present_Value` = 4 refused, nothing stored) is the
-stack's at this pin - it never reaches `main.cpp` (stack #3642) - so it has no
-`main.cpp` mutation; it is a refusal check, plus the KNOWN GAP for the error it
-should be.
+The out-of-range check (`Present_Value` = 4 refused, nothing stored) has no
+`main.cpp` mutation: it is a refusal check.
 
 With nothing removed: Windows (STATIC build) 56/56 with `door_keys_test.py`
 skipped; Linux (WSL Ubuntu 22.04, the documented SOURCE build, Python 3.10)
@@ -195,7 +207,7 @@ Re-run 2026-10-15 against stack `6.x` @ `64b2cfac5` with `wiretest/` 0.5.0:
 Windows (STATIC build) 56/56 with `door_keys_test.py` skipped; Linux (WSL
 Ubuntu 22.04, SOURCE build, Python 3.10) 65/65 twice, no `[RETRY]`; the stack
 #3642 line still prints `[KNOWN GAP]`. The pulse-expiry row above was re-run at
-this pin on Windows and gave the same 13/20, 14/17, 17/19. The other rows were
+this stack version on Windows and gave the same 13/20, 14/17, 17/19. The other rows were
 not re-run.
 
 Re-run 2026-10-15 against stack `6.x` @ `64b2cfac5` with `wiretest/` 0.6.0,
@@ -209,3 +221,11 @@ Re-run 2026-10-26 against stack `6.x` @ `69b6249f`: the stack #3642 line printed
 `[GAP CLOSED]` (Error PROPERTY / VALUE_OUT_OF_RANGE), so it is now a counted
 check in `arbitration_test.py` (18 checks). Windows (STATIC build) ALL PASSED
 with `door_keys_test.py` skipped. Linux was not re-run.
+
+Run 2026-12-04 against stack `6.x` @ `83e04a2d` (6.1.2), Windows (CMake SOURCE
+build): ALL WIRE TESTS PASSED, `dcc_test.py` 7/7, `door_keys_test.py` skipped.
+Re-run the same day after the password moved to `--dcc-password`: ALL WIRE
+TESTS PASSED, `dcc_test.py` 9/9 (the two new checks are the start-up line).
+An example that ignored `--dcc-password` would accept any password (the default
+is `""`), so the two "When it fails" checks catch it (reasoned, not run as a
+mutation).

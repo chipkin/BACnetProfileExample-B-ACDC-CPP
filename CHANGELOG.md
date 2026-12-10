@@ -7,6 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-09
+
+### Changed
+
+- Updated to CAS BACnet Stack 6.x `343774c8` (6.3.0, 2026-12-09). The PICS
+  Firmware Revision is now 6.3.0.0, and the VeriBACnet project (device snapshot,
+  EPICS and IUT description) is re-captured from the 6.3.0 build.
+- **README** in the series' section order, with a "What is the B-ACDC profile?"
+  section, a "Wire Tests" section listing every script, links to bacnetstack.com
+  (the B-ACDC profile, each BIBB, object types, building, presets,
+  troubleshooting, DeviceCommunicationControl, the references) and the
+  regenerated profile table. The Build section names the
+  `STACK_OPTION_PROFILE_B_ACDC` preset and what it leaves out.
+- **main.cpp** sections numbered 1..6 by what they do (no section 0: the
+  Access Door constants are part of section 1); the property-callback, Access
+  Door, Network Port and run-loop comments link the matching bacnetstack.com
+  pages; a static_assert keeps the Description within 255 octets.
+- **TODO, TUTORIAL, PICS, objects.json, tests, AGENTS:** plain words ("what a
+  B-ACDC is for", "when it fails", "simulation", "client"), no private stack
+  links, internal tool runs, history notes or internal stack file names;
+  copy-source notes moved to AGENTS.md.
+- **The DeviceCommunicationControl password is now `--dcc-password <string>`**
+  (default `""`, no password required), as in the rest of the series; the
+  `DCC_PASSWORD` constant and `PasswordAccepted()` are gone, replaced by
+  `common/`'s `ParseDccPasswordArg()` and `PasswordMatches()`. `--help` lists
+  it, and a start-up line says when a password is set (never what it is).
+  `tests/dcc_test.py` starts the example with `--dcc-password olive` and checks
+  that line; `configuration_test.py` checks `--help` lists the option.
+- README and AGENTS.md name the `common/` helper version 3.7.0.
+- `tests/discovery_test.py` describes the three Network Port reads instead of
+  citing B-SS-CPP issue numbers.
+- `common/` 3.7.0 also keeps the device clock it hands the stack
+  (`SetClockOffsetSeconds`, `GetDeviceTime`), for the examples that execute
+  TimeSynchronization; this example does not, so nothing changes here.
+- `wiretest/` (the series' shared test harness) updated from 0.6.0 to 0.7.0. It
+  only adds helpers; the Wire Tests are unchanged.
+- CI: the checkout no longer leaves the access token in `.git/config`
+  (`persist-credentials: false`). The Wire Tests step is named "Wire Tests": it
+  runs every script in `tests/`, not only discovery.
+- docs/PICS.md gives Firmware Revision 6.1.2.0, the stack this example is built
+  on.
+
+### Fixed
+
+- **DM-DCC-B, which B-ACDC requires, is implemented** (#13): the
+  DeviceCommunicationControl service is enabled, its callback checks the
+  password (`PasswordAccepted()`, against the `DCC_PASSWORD` constant, `olive`)
+  and a wrong or missing password is refused SECURITY / password-failure. The
+  README, PICS and main.cpp header list it, and `tests/dcc_test.py` checks it.
+- The dead Network Port `APDU_Length` branch in `GetPropertyUnsignedInteger`
+  is removed: the stack answers it.
+- The Get-callback comment no longer says a declined `Object_Name` reads
+  "undefined" (it reads `Object <type>,<instance>`).
+- **The VeriBACnet project matches this build again**, so its 7.1.1 and 7.1.3
+  pass (they failed). The device snapshot is re-captured; the EPICS and IUT
+  description give Firmware_Revision 6.1.2.0 (they had 6.0.23.0), and the EPICS
+  lists the Network Port's BBMD_Accept_FD_Registrations,
+  BBMD_Broadcast_Distribution_Table and BBMD_Foreign_Device_Table, which stack
+  6.1.2 lists on every BACnet/IP port it can make a BBMD (Table 12-71.3,
+  footnote 4).
+- The VeriBACnet project lists DM-DCC-B and DeviceCommunicationControl, which
+  the example has executed since the 2026-12-04 decisions, and the EPICS gives
+  the Device's current Protocol_Services_Supported.
+
 ## [1.3.1] - 2026-11-02
 
 Built on CAS BACnet Stack 6.x (`1e7dffe2b`).

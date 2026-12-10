@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: CC0-1.0
 # Public-domain example code (CC0) - see ../LICENSE.
-"""B-ACDC Wire Test - Failure Modes: a door forced open, and a door held open too long.
+"""B-ACDC Wire Test - when it fails: a door forced open, and a door held open too long.
 
     python3 tests/door_alarm_test.py [--exe build/BACnetExampleBACDC] [--port 47831]
 
-Nobody stands at the door during a test, so the Peer (a Python client) moves it the
+Nobody stands at the door during a test, so the test client moves it the
 way the standard provides for: it takes the Access Door Out_Of_Service and writes
 Door_Status. ANSI/ASHRAE 135-2024 12.26.9: when Out_Of_Service is TRUE, "(c) ... the
 Door_Status, Lock_Status and Door_Alarm_State properties shall be writable to allow
@@ -57,7 +57,7 @@ def main():
                isinstance(flags, list) and len(flags) == 4 and flags[wiretest.STATUS_FLAG_OUT_OF_SERVICE],
                f"read {flags}")
 
-        # --- Failure Mode 1: forced open -------------------------------------------------
+        # --- When it fails 1: forced open -------------------------------------------------
         record("Door_Status OPENED is writable while out of service", set_door_status(door, DOOR_OPENED))
         time.sleep(0.2)
         state = (door_value(door, PROPERTY_PRESENT_VALUE), alarm(door), door_value(door, setup.PROPERTY_SECURED_STATUS))
@@ -69,7 +69,7 @@ def main():
         record("Shut again: Door_Alarm_State NORMAL, Secured_Status SECURED", state == (ALARM_NORMAL, SECURED),
                f"read {state}")
 
-        # --- Failure Mode 2: held open too long after a pulse ---------------------------
+        # --- When it fails 2: held open too long after a pulse ---------------------------
         answer = write_door(door, PROPERTY_PRESENT_VALUE, application_enumerated(PULSE_UNLOCK), priority=8)
         pulsed_at = time.monotonic()
         record("pulseUnlock at priority 8 is accepted", acked(answer), describe(answer))
