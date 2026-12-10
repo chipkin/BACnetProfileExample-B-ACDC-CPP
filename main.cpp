@@ -167,7 +167,7 @@ static const uint32_t ERROR_CODE_WRITE_ACCESS_DENIED = 40;
 static const uint32_t RELIABILITY_NO_FAULT_DETECTED = 0;
 
 static const char* APP_NAME = "BACnet B-ACDC (Access Control Door Controller) Example - C++";
-static const char* APP_VERSION = "1.3.1";
+static const char* APP_VERSION = "1.4.0\";
 
 // The device instance. BACnet requires this to be configurable, so it defaults
 // to 389011 (each profile example in the series has its own default, so several
