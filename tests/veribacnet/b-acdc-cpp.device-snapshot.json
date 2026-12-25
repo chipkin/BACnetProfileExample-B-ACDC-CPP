@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-10T01:28:23.382Z",
+  "capturedAt": "2026-12-25T21:19:38.335Z",
   "derivedBibbs": [
     "DM-DCC-B",
     "DM-DDB-B",
@@ -18,7 +18,7 @@
   },
   "identity": {
     "applicationSoftwareVersion": "1.4.0",
-    "firmwareRevision": "6.3.0.0",
+    "firmwareRevision": "6.4.0.0",
     "modelName": "CAS BACnet Stack Example - B-ACDC",
     "objectName": "Chipkin Example B-ACDC",
     "protocolRevision": 30,
@@ -237,7 +237,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "6.3.0.0"
+            "value": "6.4.0.0"
           }
         },
         "maxApduLengthAccepted": {
