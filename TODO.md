@@ -5,7 +5,7 @@ line by the Wire Tests ([`tests/`](tests/README.md)): reported on every run, not
 counted as a failure. When one prints `[GAP CLOSED]` instead, the defect is fixed
 upstream - turn its check into a counted one and delete the entry here.
 
-No open entries at v1.4.0 (CAS BACnet Stack `6.x` @ `343774c8d`, 6.3.0).
+No open entries at v1.4.0 (CAS BACnet Stack `6.x` @ `1cafa459b`, 6.4.0).
 
 ## Not implemented, on purpose
 
